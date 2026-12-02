@@ -1,3 +1,4 @@
+using VelosipedDrive.Core;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows;
@@ -78,7 +79,7 @@ public partial class OrderEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlCommand command = new SqlCommand(
                 "SELECT ProductID, ProductName, ProductPrice, CurrentDiscount, QuantityInStock " +
                 "FROM Product ORDER BY ProductID;", connection);
@@ -112,7 +113,7 @@ public partial class OrderEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlDataAdapter adapter = new SqlDataAdapter(
                 "SELECT IDStatus, StatusName FROM OrderStatus; " +
                 "SELECT IDPickupPoint, Address FROM PickupPoint;", connection);
@@ -229,7 +230,7 @@ public partial class OrderEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlCommand command = new SqlCommand(@"
                 SELECT o.IDOrder, o.OrderCode, o.OrderDate, o.OrderDeliveryDate,
                        o.IDStatus, o.IDPickupPoint,
@@ -290,7 +291,7 @@ public partial class OrderEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlCommand command = new SqlCommand(
                 "SELECT ISNULL(MAX(OrderCode), 900) + 1 FROM [Order];", connection);
             connection.Open();
@@ -334,7 +335,7 @@ public partial class OrderEditWindow : Window
         // ---- Код для получения должен быть уникальным ----
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlCommand command = new SqlCommand(
                 "SELECT COUNT(*) FROM [Order] WHERE OrderCode = @Code AND IDOrder <> @Id;", connection);
             command.Parameters.AddWithValue("@Code", int.Parse(txtCode.Text));
@@ -356,7 +357,7 @@ public partial class OrderEditWindow : Window
         // ---- Сохранение заказа и его состава одной транзакцией ----
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             connection.Open();
             using SqlTransaction transaction = connection.BeginTransaction();
             try

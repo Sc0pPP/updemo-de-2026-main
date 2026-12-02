@@ -1,3 +1,4 @@
+using VelosipedDrive.Core;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows;
@@ -42,7 +43,7 @@ public partial class ProductEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlDataAdapter adapter = new SqlDataAdapter(
                 "SELECT IDCategory, CategoryName FROM Category; " +
                 "SELECT IDSupplier, SupplierName FROM Supplier; " +
@@ -65,7 +66,7 @@ public partial class ProductEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlCommand command = new SqlCommand(@"
                 SELECT p.*, m.ManufacturerName
                 FROM Product p
@@ -183,7 +184,7 @@ public partial class ProductEditWindow : Window
             {
                 newPhoto = _oldPhoto;
             }
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             connection.Open();
             if (_productId == 0)
             {

@@ -1,4 +1,6 @@
-using MirIgrushek.Models;
+using MirIgrushek.Core;
+using System.Data;
+using System.Data.SqlClient;
 using System.Windows;
 
 namespace MirIgrushek;
@@ -36,7 +38,14 @@ public partial class UserEditWindow : Window
     {
         try
         {
-            cmbRole.ItemsSource = Database.GetRoles();
+            DataTable roles = new DataTable();
+            using SqlConnection connection = DbContext.CreateConnection();
+            using SqlDataAdapter adapter = new SqlDataAdapter(
+                "SELECT IDRole, RoleName FROM Role ORDER BY IDRole;", connection);
+            adapter.Fill(roles);
+            cmbRole.ItemsSource = roles.DefaultView;
+            cmbRole.DisplayMemberPath = "RoleName";
+            cmbRole.SelectedValuePath = "IDRole";
             if (cmbRole.Items.Count > 0)
             {
                 cmbRole.SelectedIndex = 0;
@@ -54,20 +63,26 @@ public partial class UserEditWindow : Window
     {
         try
         {
-            User user = Database.GetUsers().Find(u => u.IDUser == _userId);
-            if (user == null)
+            using SqlConnection connection = DbContext.CreateConnection();
+            using SqlCommand command = new SqlCommand(
+                "SELECT IDRole, UserSurname, UserName, UserPatronymic, Login, [Password] " +
+                "FROM [User] WHERE IDUser = @Id;", connection);
+            command.Parameters.AddWithValue("@Id", _userId);
+            connection.Open();
+            using SqlDataReader reader = command.ExecuteReader();
+            if (!reader.Read())
             {
                 MessageBox.Show("Пользователь не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
                 return;
             }
-            txtSurname.Text = user.UserSurname;
-            txtName.Text = user.UserName;
-            txtPatronymic.Text = user.UserPatronymic;
-            txtLogin.Text = user.Login;
-            txtPassword.Text = user.Password;
-            cmbRole.SelectedValue = user.IDRole;
+            txtSurname.Text = (string)reader["UserSurname"];
+            txtName.Text = (string)reader["UserName"];
+            txtPatronymic.Text = reader["UserPatronymic"] as string ?? "";
+            txtLogin.Text = (string)reader["Login"];
+            txtPassword.Text = (string)reader["Password"];
+            cmbRole.SelectedValue = reader["IDRole"];
         }
         catch (Exception ex)
         {
@@ -105,29 +120,38 @@ public partial class UserEditWindow : Window
         }
         try
         {
+            using SqlConnection connection = DbContext.CreateConnection();
+            connection.Open();
             // Логин должен быть уникальным (при редактировании — кроме самого пользователя)
-            if (Database.IsLoginTaken(login, _userId))
+            using (SqlCommand check = new SqlCommand(
+                "SELECT COUNT(*) FROM [User] WHERE Login = @Login AND IDUser <> @Id;", connection))
             {
-                ShowError(MsgLoginTaken, txtLogin);
-                return;
+                check.Parameters.AddWithValue("@Login", login);
+                check.Parameters.AddWithValue("@Id", _userId);
+                if ((int)check.ExecuteScalar() > 0)
+                {
+                    ShowError(MsgLoginTaken, txtLogin);
+                    return;
+                }
             }
-            User user = new User
-            {
-                IDUser = _userId,
-                IDRole = (int)cmbRole.SelectedValue,
-                UserSurname = surname,
-                UserName = name,
-                UserPatronymic = patronymic,
-                Login = login,
-                Password = password
-            };
             if (_userId == 0)
             {
-                user.IDUser = Database.AddUser(user);
+                using SqlCommand command = new SqlCommand(@"
+                    INSERT INTO [User] (IDRole, UserSurname, UserName, UserPatronymic, Login, [Password])
+                    VALUES (@Role, @Surname, @Name, @Patronymic, @Login, @Password);
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);", connection);
+                FillParameters(command, surname, name, patronymic, login, password);
+                command.ExecuteScalar();
             }
             else
             {
-                Database.UpdateUser(user);
+                using SqlCommand command = new SqlCommand(@"
+                    UPDATE [User] SET IDRole = @Role, UserSurname = @Surname, UserName = @Name,
+                        UserPatronymic = @Patronymic, Login = @Login, [Password] = @Password
+                    WHERE IDUser = @Id;", connection);
+                FillParameters(command, surname, name, patronymic, login, password);
+                command.Parameters.AddWithValue("@Id", _userId);
+                command.ExecuteNonQuery();
             }
             MessageBox.Show("Данные пользователя успешно сохранены в базе данных.",
                 "Сохранение", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -138,6 +162,18 @@ public partial class UserEditWindow : Window
             MessageBox.Show("Не удалось сохранить пользователя.\nПодробности: " + ex.Message,
                 "Ошибка сохранения", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void FillParameters(SqlCommand command, string surname, string name,
+        string patronymic, string login, string password)
+    {
+        command.Parameters.AddWithValue("@Role", cmbRole.SelectedValue);
+        command.Parameters.AddWithValue("@Surname", surname);
+        command.Parameters.AddWithValue("@Name", name);
+        command.Parameters.AddWithValue("@Patronymic",
+            string.IsNullOrWhiteSpace(patronymic) ? (object)DBNull.Value : patronymic);
+        command.Parameters.AddWithValue("@Login", login);
+        command.Parameters.AddWithValue("@Password", password);
     }
 
     private void ShowError(string message, System.Windows.UIElement field)

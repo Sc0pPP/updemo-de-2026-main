@@ -2,15 +2,14 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
     <RootNamespace>VelosipedDrive</RootNamespace>
     <AssemblyName>VelosipedDrive</AssemblyName>
     <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
-    <!-- Запуск на .NET 8 и старше -->
-    <RollForward>LatestMajor</RollForward>
     <!-- Генерация XML-файла документации (чек-лист 2.1) -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
@@ -19,6 +18,11 @@
   <ItemGroup>
     <Resource Include="Resources\icon.ico" />
     <Resource Include="Resources\icon.png" />
+  </ItemGroup>
+
+  <!-- Сборка .NET Framework 4.8 для DataTable.AsEnumerable/CopyToDataTable -->
+  <ItemGroup>
+    <Reference Include="System.Data.DataSetExtensions" />
   </ItemGroup>
 
   <!-- Фото товаров и заглушка picture.png остаются внешними файлами
@@ -30,15 +34,6 @@
     </Content>
     <Content Include="..\images\Products\**\*.JPG">
       <Link>images\Products\%(RecursiveDir)%(FileName)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <!-- ADO.NET без NuGet: локальная копия SqlClient, сборка работает офлайн -->
-  <ItemGroup>
-    <Reference Include="lib\System.Data.SqlClient.dll" />
-    <Content Include="lib\sni.dll">
-      <Link>sni.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

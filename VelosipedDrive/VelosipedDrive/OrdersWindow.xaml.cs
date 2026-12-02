@@ -1,3 +1,4 @@
+using VelosipedDrive.Core;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows;
@@ -70,7 +71,7 @@ public partial class OrdersWindow : Window
         try
         {
             DataTable orders = new DataTable();
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlDataAdapter adapter = new SqlDataAdapter(sql, connection);
             if (App.IsClient)
             {
@@ -134,7 +135,7 @@ public partial class OrdersWindow : Window
         }
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             connection.Open();
             using SqlTransaction transaction = connection.BeginTransaction();
             try

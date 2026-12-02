@@ -10,15 +10,17 @@
 ├── README.md                       — этот файл
 ├── VelosipedDrive/                 — WPF-приложение «ВелосипедДрайв» (Вариант 2)
 │   ├── VelosipedDrive.sln          — решение Visual Studio
-│   ├── VelosipedDrive/             — исходный код приложения (C#, WPF, .NET 8):
+│   ├── VelosipedDrive/             — исходный код приложения (C#, WPF, .NET Framework 4.8):
 │   │                                 App.xaml(.cs), MainWindow, CatalogWindow,
-│   │                                 ProductEditWindow, OrdersWindow, OrderEditWindow —
-│   │                                 вся логика (SQL-запросы, поиск, фильтры, фото) — в code-behind
+│   │                                 ProductEditWindow, OrdersWindow, OrderEditWindow,
+│   │                                 UsersWindow, UserEditWindow — вся логика в code-behind;
+│   │                                 Core/DbContext.cs — строка подключения и создание
+│   │                                 SqlConnection для всех окон
 │   ├── db/
 │   │   ├── schema.sql              — скрипт создания и наполнения БД (MS SQL Server)
 │   │   └── backup.sql              — скрипт резервного копирования (вариативная часть)
 │   ├── images/                     — иконка, логотип, картинка-заглушка, фото товаров
-│   ├── publish/                    — готовые исполняемые файлы (.NET 8, win-x64, без NuGet)
+│   ├── publish/                    — готовые исполняемые файлы (.NET Framework 4.8, без NuGet)
 │   └── docs/                       — ER-диаграмма, блок-схема, диаграмма прецедентов,
 │                                     тестовые сценарии, документ для скриншотов
 └── MirIgrushek/                    — WPF-приложение «МирИгрушек» (Вариант 4)
@@ -31,8 +33,10 @@
 
 ## Технологии
 
-- Платформа: WPF (Windows Presentation Foundation), .NET 8, язык C#;
-- СУБД: Microsoft SQL Server (подключение через ADO.NET, System.Data.SqlClient);
+- Платформа: WPF (Windows Presentation Foundation), **.NET Framework 4.8**, язык C#;
+- СУБД: Microsoft SQL Server; доступ к данным — **ADO.NET через Core/DbContext.cs**
+  (строка подключения + фабрика соединений, без ORM и без внешних пакетов —
+  сборка офлайн);
 - Структура БД: третья нормальная форма (3НФ), ссылочная целостность (PK/FK);
 - Данные импортированы из файлов заказчика (import: Tovar.xlsx, user_import.xlsx,
   Заказ_import.xlsx, Пункты выдачи_import.xlsx).
@@ -41,15 +45,15 @@
 
 1. Создайте базу данных: выполните скрипт `db/schema.sql` в SQL Server Management
    Studio (SSMS). Скрипт создаёт БД, таблицы, ключи, связи и загружает данные импорта.
-2. При необходимости измените строку подключения `ConnectionString` в начале файла
-   `App.xaml.cs` (по умолчанию `Data Source=(local)`, локальный экземпляр SQL Server,
+2. При необходимости измените строку подключения `ConnectionString` в файле
+   `Core/DbContext.cs` (по умолчанию `Data Source=(local)`, локальный экземпляр SQL Server,
    Windows-аутентификация).
 3. Запуск готового приложения: исполняемый файл `publish\<Имя>.exe`. Папка
-   `publish` самодостаточна — библиотека ADO.NET (`System.Data.SqlClient.dll`
-   и `sni.dll`) лежит рядом, интернет и NuGet не требуются, нужен только
-   установленный .NET 8 Desktop Runtime (или новее).
+   только .NET Framework 4.8 (предустановлен в Windows) — интернет, NuGet и
+   дополнительные рантаймы не нужны.
+
 4. Открытие в Visual Studio: решение `.sln` собирается офлайн — проект не
-   зависит от NuGet-пакетов, SqlClient подключён локальной ссылкой
+   зависит от NuGet-пакетов, SqlClient встроен в .NET Framework 4.8.
    (`lib\System.Data.SqlClient.dll`).
 5. Резервная копия БД: выполните `db/backup.sql` (формирует файл
    `user<Номер рабочего места>.bak` и выполняет пробное восстановление).
