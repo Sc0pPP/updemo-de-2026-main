@@ -17,6 +17,7 @@ public partial class CatalogWindow : Window
     // поэтому всё работает в реальном времени.
     private DataTable _allProducts = new DataTable();
 
+    /// <summary>Конструктор окна каталога: инициализирует разметку и видимость по роли.</summary>
     public CatalogWindow()
     {
         InitializeComponent();
@@ -58,7 +59,8 @@ public partial class CatalogWindow : Window
             INNER JOIN Category c     ON c.IDCategory = p.IDCategory
             INNER JOIN Supplier s     ON s.IDSupplier = p.IDSupplier
             INNER JOIN Manufacturer m ON m.IDManufacturer = p.IDManufacturer
-            INNER JOIN Unit u         ON u.IDUnit = p.IDUnit;";
+            INNER JOIN Unit u         ON u.IDUnit = p.IDUnit
+            ORDER BY p.ProductID;";
         try
         {
             _allProducts = new DataTable();
@@ -150,18 +152,26 @@ public partial class CatalogWindow : Window
     /// <summary>Заполняет выпадающий список фильтра.</summary>
     private void FillFilter()
     {
-        // Первый элемент «Все поставщики» сбрасывает настройки фильтра
-        DataTable suppliers = new DataTable();
-        using (SqlConnection connection = new SqlConnection(App.ConnectionString))
-        using (SqlDataAdapter adapter = new SqlDataAdapter(
-            "SELECT 0 AS IDSupplier, N'Все поставщики' AS SupplierName " +
-            "UNION ALL SELECT IDSupplier, SupplierName FROM Supplier;", connection))
+        try
         {
-            adapter.Fill(suppliers);
+            // Первый элемент «Все поставщики» сбрасывает настройки фильтра
+            DataTable suppliers = new DataTable();
+            using (SqlConnection connection = new SqlConnection(App.ConnectionString))
+            using (SqlDataAdapter adapter = new SqlDataAdapter(
+                "SELECT 0 AS IDSupplier, N'Все поставщики' AS SupplierName " +
+                "UNION ALL SELECT IDSupplier, SupplierName FROM Supplier;", connection))
+            {
+                adapter.Fill(suppliers);
+            }
+            cmbFilter.ItemsSource = suppliers.DefaultView;
+            cmbFilter.DisplayMemberPath = "SupplierName";
+            cmbFilter.SelectedIndex = 0;
         }
-        cmbFilter.ItemsSource = suppliers.DefaultView;
-        cmbFilter.DisplayMemberPath = "SupplierName";
-        cmbFilter.SelectedIndex = 0;
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось загрузить список поставщиков из базы данных.\n" +
+                "Подробности: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
 
     }
 

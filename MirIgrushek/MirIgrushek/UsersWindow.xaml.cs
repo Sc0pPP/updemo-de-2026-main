@@ -10,6 +10,7 @@ namespace MirIgrushek;
 /// </summary>
 public partial class UsersWindow : Window
 {
+    /// <summary>Конструктор окна пользователей: инициализирует разметку.</summary>
     public UsersWindow()
     {
         InitializeComponent();

@@ -20,20 +20,30 @@ public partial class App : Application
         "Data Source=(local);Initial Catalog=MirIgrushekDB;Integrated Security=True";
 
     // ---- Текущий пользователь: пустая роль означает режим гостя ----
+    /// <summary>ФИО текущего пользователя для отображения в шапке окон.</summary>
     public static string CurrentUserFullName = "";
+    /// <summary>Роль текущего пользователя; пустая строка — гость.</summary>
     public static string CurrentRole = "";
     /// <summary>ID пользователя в БД; 0 — гость (заказы без привязки).</summary>
     public static int CurrentUserID = 0;
 
+    /// <summary>Гость: роль не назначена.</summary>
     public static bool IsGuest => CurrentRole == "";
+    /// <summary>Администратор: полный доступ к товарам, заказам и пользователям.</summary>
     public static bool IsAdmin => CurrentRole == "Администратор";
+    /// <summary>Авторизированный клиент: оформляет свои заказы.</summary>
     public static bool IsClient => CurrentRole == "Авторизированный клиент";
+    /// <summary>Менеджер или администратор: доступ к поиску, сортировке и фильтрам.</summary>
     public static bool CanUseTools => CurrentRole == "Менеджер" || CurrentRole == "Администратор";
 
     // ---- Цвета по руководству по стилю ----
+    /// <summary>Дополнительный цвет фона шапок окон по руководству по стилю.</summary>
     public static readonly SolidColorBrush AdditionalBackground = MakeBrush("#F5DEB3");
+    /// <summary>Акцентный цвет кнопок по руководству по стилю.</summary>
     public static readonly SolidColorBrush AccentBackground = MakeBrush("#DEB887");
+    /// <summary>Фон строк с большой скидкой по руководству по стилю.</summary>
     public static readonly SolidColorBrush BigDiscountBackground = MakeBrush("#FFDEAD");
+    /// <summary>Фон строк товаров без остатка на складе по руководству по стилю.</summary>
     public static readonly SolidColorBrush OutOfStockBackground = MakeBrush("#ADD8E6");
 
     /// <summary>Порог скидки для усиленной подсветки строки (по руководству по стилю).</summary>
@@ -44,6 +54,7 @@ public partial class App : Application
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
     }
 
+    /// <summary>Запуск приложения: подписка глобального обработчика исключений.</summary>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);

@@ -82,6 +82,7 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding QuantityInStock}" Value="0">
                             <Setter Property="Background" Value="#D3D3D3"/>
+                            <Setter Property="Foreground" Value="Black"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

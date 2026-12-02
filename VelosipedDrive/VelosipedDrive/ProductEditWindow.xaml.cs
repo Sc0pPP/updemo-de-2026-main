@@ -16,6 +16,7 @@ public partial class ProductEditWindow : Window
     private string _oldPhoto = "";
     private string _pickedPhotoPath = "";
 
+    /// <summary>Окно добавления нового товара (productId = 0) или редактирования существующего.</summary>
     public ProductEditWindow(int productId)
     {
         InitializeComponent();
@@ -167,14 +168,32 @@ public partial class ProductEditWindow : Window
             ShowError("Скидка указана неверно. Введите целое число от 0 до 100.", txtDiscount);
             return;
         }
+        string savedPhoto = null;
         try
         {
-            // Новое фото сохраняется в папку приложения (не более 300x200)
-            string newPhoto = _pickedPhotoPath.Length > 0 ? App.SavePhoto(_pickedPhotoPath) : _oldPhoto;
+            string newPhoto;
+            // Новое фото сохраняется в папку приложения (не более 300x200);
+            // при ошибке записи в БД удаляется в catch, чтобы не остался мусорный файл
+            if (_pickedPhotoPath.Length > 0)
+            {
+                savedPhoto = App.SavePhoto(_pickedPhotoPath);
+                newPhoto = savedPhoto;
+            }
+            else
+            {
+                newPhoto = _oldPhoto;
+            }
             using SqlConnection connection = new SqlConnection(App.ConnectionString);
             connection.Open();
             if (_productId == 0)
             {
+                // Сначала обеспечиваем наличие производителя в справочнике,
+                // затем вставляем товар со ссылкой на него (как при обновлении)
+                using SqlCommand ensureManufacturer = new SqlCommand(
+                    "IF NOT EXISTS (SELECT 1 FROM Manufacturer WHERE ManufacturerName = @Name) " +
+                    "INSERT INTO Manufacturer (ManufacturerName) VALUES (@Name);", connection);
+                ensureManufacturer.Parameters.AddWithValue("@Name", manufacturer);
+                ensureManufacturer.ExecuteNonQuery();
                 // ID товара вычисляется автоматически (+1 к имеющемуся в БД)
                 using SqlCommand command = new SqlCommand(@"
                     INSERT INTO Product (ProductName, ProductDescription, ProductPhoto,
@@ -182,11 +201,8 @@ public partial class ProductEditWindow : Window
                         IDUnit, IDCategory, IDSupplier, IDManufacturer)
                     VALUES (@Name, @Description, @Photo, @Price, @Discount, @Stock,
                         @Unit, @Category, @Supplier,
-                        (SELECT IDManufacturer FROM Manufacturer WHERE ManufacturerName = @Manufacturer));
-                    IF @@ROWCOUNT = 0 RAISERROR(N'Ошибка', 16, 1);
-                    IF NOT EXISTS (SELECT 1 FROM Manufacturer WHERE ManufacturerName = @Manufacturer)
-                        INSERT INTO Manufacturer (ManufacturerName) VALUES (@Manufacturer);
-                    ", connection);
+                        (SELECT IDManufacturer FROM Manufacturer WHERE ManufacturerName = @Manufacturer));",
+                    connection);
                 FillParameters(command, name, price, discount, stock, newPhoto);
                 command.ExecuteNonQuery();
             }
@@ -220,6 +236,11 @@ public partial class ProductEditWindow : Window
         }
         catch (Exception ex)
         {
+            if (savedPhoto != null && savedPhoto != _oldPhoto)
+            {
+                // Откатываем мусорный файл при ошибке записи в БД
+                App.DeletePhoto(savedPhoto);
+            }
             MessageBox.Show("Не удалось сохранить товар.\n" +
                 "Проверьте корректность введённых данных и повторите попытку.\n" +
                 "Подробности: " + ex.Message,

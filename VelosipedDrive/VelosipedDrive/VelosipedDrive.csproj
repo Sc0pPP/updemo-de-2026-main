@@ -11,6 +11,8 @@
     <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
     <!-- Запуск на .NET 8 и старше -->
     <RollForward>LatestMajor</RollForward>
+    <!-- Генерация XML-файла документации (чек-лист 2.1) -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <!-- Иконка и логотип вшиты в сборку: окна не зависят от файлов на диске -->

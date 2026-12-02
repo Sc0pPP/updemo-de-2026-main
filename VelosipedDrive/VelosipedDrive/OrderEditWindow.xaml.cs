@@ -18,6 +18,7 @@ public partial class OrderEditWindow : Window
     private readonly List<ProductOption> _products = new List<ProductOption>();
     private readonly Dictionary<int, int> _oldItems = new Dictionary<int, int>();
 
+    /// <summary>Окно добавления нового заказа (orderId = 0) или редактирования существующего.</summary>
     public OrderEditWindow(int orderId)
     {
         InitializeComponent();

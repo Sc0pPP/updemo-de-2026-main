@@ -14,6 +14,7 @@ public partial class UserEditWindow : Window
 
     private readonly int _userId;
 
+    /// <summary>Окно добавления нового пользователя (userId = 0) или редактирования существующего.</summary>
     public UserEditWindow(int userId)
     {
         InitializeComponent();

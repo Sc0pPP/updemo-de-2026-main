@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush CellSelected =
         new SolidColorBrush((Color)ColorConverter.ConvertFromString("#B8860B"));
 
+    /// <summary>Конструктор окна входа: инициализирует разметку и фокус на логине.</summary>
     public MainWindow()
     {
         InitializeComponent();

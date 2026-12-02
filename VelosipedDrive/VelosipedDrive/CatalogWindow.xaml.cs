@@ -17,6 +17,7 @@ public partial class CatalogWindow : Window
     // поэтому всё работает в реальном времени.
     private DataTable _allProducts = new DataTable();
 
+    /// <summary>Конструктор окна каталога: инициализирует разметку и видимость по роли.</summary>
     public CatalogWindow()
     {
         InitializeComponent();
@@ -58,7 +59,8 @@ public partial class CatalogWindow : Window
             INNER JOIN Category c     ON c.IDCategory = p.IDCategory
             INNER JOIN Supplier s     ON s.IDSupplier = p.IDSupplier
             INNER JOIN Manufacturer m ON m.IDManufacturer = p.IDManufacturer
-            INNER JOIN Unit u         ON u.IDUnit = p.IDUnit;";
+            INNER JOIN Unit u         ON u.IDUnit = p.IDUnit
+            ORDER BY p.ProductID;";
         try
         {
             _allProducts = new DataTable();

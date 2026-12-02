@@ -11,6 +11,7 @@ namespace MirIgrushek;
 /// </summary>
 public partial class OrdersWindow : Window
 {
+    /// <summary>Конструктор окна заказов: инициализирует разметку и видимость по роли.</summary>
     public OrdersWindow()
     {
         InitializeComponent();
@@ -135,23 +136,33 @@ public partial class OrdersWindow : Window
         {
             using SqlConnection connection = new SqlConnection(App.ConnectionString);
             connection.Open();
-            // Возвращаем товары из состава заказа на склад
-            using SqlCommand restore = new SqlCommand(
-                "UPDATE p SET p.QuantityInStock = p.QuantityInStock + op.ProductCount " +
-                "FROM Product p " +
-                "INNER JOIN OrderProduct op ON op.IDProduct = p.ProductID " +
-                "WHERE op.IDOrder = @Id;", connection);
-            restore.Parameters.AddWithValue("@Id", orderId);
-            restore.ExecuteNonQuery();
-            // Сначала удаляем состав заказа, затем сам заказ
-            using SqlCommand clear = new SqlCommand(
-                "DELETE FROM OrderProduct WHERE IDOrder = @Id;", connection);
-            clear.Parameters.AddWithValue("@Id", orderId);
-            clear.ExecuteNonQuery();
-            using SqlCommand delete = new SqlCommand(
-                "DELETE FROM [Order] WHERE IDOrder = @Id;", connection);
-            delete.Parameters.AddWithValue("@Id", orderId);
-            delete.ExecuteNonQuery();
+            using SqlTransaction transaction = connection.BeginTransaction();
+            try
+            {
+                // Возвращаем товары из состава заказа на склад
+                using SqlCommand restore = new SqlCommand(
+                    "UPDATE p SET p.QuantityInStock = p.QuantityInStock + op.ProductCount " +
+                    "FROM Product p " +
+                    "INNER JOIN OrderProduct op ON op.IDProduct = p.ProductID " +
+                    "WHERE op.IDOrder = @Id;", connection, transaction);
+                restore.Parameters.AddWithValue("@Id", orderId);
+                restore.ExecuteNonQuery();
+                // Сначала удаляем состав заказа, затем сам заказ — одной транзакцией
+                using SqlCommand clear = new SqlCommand(
+                    "DELETE FROM OrderProduct WHERE IDOrder = @Id;", connection, transaction);
+                clear.Parameters.AddWithValue("@Id", orderId);
+                clear.ExecuteNonQuery();
+                using SqlCommand delete = new SqlCommand(
+                    "DELETE FROM [Order] WHERE IDOrder = @Id;", connection, transaction);
+                delete.Parameters.AddWithValue("@Id", orderId);
+                delete.ExecuteNonQuery();
+                transaction.Commit();
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
             MessageBox.Show("Заказ №" + orderId + " успешно удалён.",
                 "Удаление завершено", MessageBoxButton.OK, MessageBoxImage.Information);
             LoadOrders();

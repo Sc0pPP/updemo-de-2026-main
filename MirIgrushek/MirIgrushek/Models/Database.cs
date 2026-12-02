@@ -130,30 +130,37 @@ public static class Database
 
     // ===================== Справочники =====================
 
+    /// <summary>Справочник ролей пользователей.</summary>
     public static List<Role> GetRoles() => Query(
         "SELECT IDRole, RoleName FROM Role ORDER BY IDRole;",
         r => new Role { IDRole = (int)r["IDRole"], RoleName = (string)r["RoleName"] });
 
+    /// <summary>Справочник статусов заказов.</summary>
     public static List<OrderStatus> GetOrderStatuses() => Query(
         "SELECT IDStatus, StatusName FROM OrderStatus ORDER BY IDStatus;",
         r => new OrderStatus { IDStatus = (int)r["IDStatus"], StatusName = (string)r["StatusName"] });
 
+    /// <summary>Справочник единиц измерения товаров.</summary>
     public static List<Unit> GetUnits() => Query(
         "SELECT IDUnit, UnitName FROM Unit ORDER BY IDUnit;",
         r => new Unit { IDUnit = (int)r["IDUnit"], UnitName = (string)r["UnitName"] });
 
+    /// <summary>Справочник категорий товаров.</summary>
     public static List<Category> GetCategories() => Query(
         "SELECT IDCategory, CategoryName FROM Category ORDER BY IDCategory;",
         r => new Category { IDCategory = (int)r["IDCategory"], CategoryName = (string)r["CategoryName"] });
 
+    /// <summary>Справочник производителей товаров.</summary>
     public static List<Manufacturer> GetManufacturers() => Query(
         "SELECT IDManufacturer, ManufacturerName FROM Manufacturer ORDER BY IDManufacturer;",
         r => new Manufacturer { IDManufacturer = (int)r["IDManufacturer"], ManufacturerName = (string)r["ManufacturerName"] });
 
+    /// <summary>Справочник поставщиков товаров.</summary>
     public static List<Supplier> GetSuppliers() => Query(
         "SELECT IDSupplier, SupplierName FROM Supplier ORDER BY IDSupplier;",
         r => new Supplier { IDSupplier = (int)r["IDSupplier"], SupplierName = (string)r["SupplierName"] });
 
+    /// <summary>Справочник пунктов выдачи заказов.</summary>
     public static List<PickupPoint> GetPickupPoints() => Query(
         "SELECT IDPickupPoint, Address FROM PickupPoint ORDER BY IDPickupPoint;",
         r => new PickupPoint { IDPickupPoint = (int)r["IDPickupPoint"], Address = (string)r["Address"] });
