@@ -15,10 +15,6 @@ namespace MirIgrushek;
 /// </summary>
 public partial class App : Application
 {
-    /// <summary>Строка подключения к MS SQL Server (при необходимости измените Data Source).</summary>
-    public const string ConnectionString =
-        "Data Source=(local);Initial Catalog=MirIgrushekDB;Integrated Security=True";
-
     // ---- Текущий пользователь: пустая роль означает режим гостя ----
     /// <summary>ФИО текущего пользователя для отображения в шапке окон.</summary>
     public static string CurrentUserFullName = "";

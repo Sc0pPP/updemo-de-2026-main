@@ -1,3 +1,4 @@
+using MirIgrushek.Core;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows;
@@ -64,7 +65,7 @@ public partial class CatalogWindow : Window
         try
         {
             _allProducts = new DataTable();
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             using SqlDataAdapter adapter = new SqlDataAdapter(sql, connection);
             adapter.Fill(_allProducts);
             // Вычисляемые колонки: итоговая цена, фото (или заглушка), признак большой скидки
@@ -156,7 +157,7 @@ public partial class CatalogWindow : Window
         {
             // Первый элемент «Все поставщики» сбрасывает настройки фильтра
             DataTable suppliers = new DataTable();
-            using (SqlConnection connection = new SqlConnection(App.ConnectionString))
+            using (SqlConnection connection = DbContext.CreateConnection())
             using (SqlDataAdapter adapter = new SqlDataAdapter(
                 "SELECT 0 AS IDSupplier, N'Все поставщики' AS SupplierName " +
                 "UNION ALL SELECT IDSupplier, SupplierName FROM Supplier;", connection))
@@ -274,7 +275,7 @@ public partial class CatalogWindow : Window
         }
         try
         {
-            using SqlConnection connection = new SqlConnection(App.ConnectionString);
+            using SqlConnection connection = DbContext.CreateConnection();
             connection.Open();
             // Товар, который присутствует в заказе, удалить нельзя
             using SqlCommand check = new SqlCommand(

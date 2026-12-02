@@ -1,4 +1,5 @@
-using MirIgrushek.Models;
+using MirIgrushek.Core;
+using System.Data.SqlClient;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -54,64 +55,93 @@ public partial class MainWindow : Window
                 "Ошибка ввода", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        User user;
+        int userId = 0;
+        string fullName = "";
+        string role = "";
         try
         {
+            using SqlConnection connection = DbContext.CreateConnection();
+            connection.Open();
             // 1. Блокировка проверяется ДО проверки пароля
-            User existing = Database.GetUserByLogin(login);
-            if (existing != null && existing.IsBlocked)
+            using (SqlCommand findUser = new SqlCommand(
+                "SELECT IDUser, IsBlocked FROM [User] WHERE Login = @Login;", connection))
             {
-                MessageBox.Show(MsgBlocked, "Ошибка авторизации",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
+                findUser.Parameters.AddWithValue("@Login", login);
+                using SqlDataReader reader = findUser.ExecuteReader();
+                if (reader.Read())
+                {
+                    userId = (int)reader["IDUser"];
+                    if (Convert.ToBoolean(reader["IsBlocked"]))
+                    {
+                        MessageBox.Show(MsgBlocked, "Ошибка авторизации",
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
+                }
             }
             // 2. Капча показана — вход только с собранным пазлом
             if (captchaPanel.Visibility == Visibility.Visible && !_captchaSolved)
             {
                 MessageBox.Show("Соберите контрольный пазл, чтобы продолжить.",
                     "Контрольная проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
-                RegisterFailure(login, existing);
+                RegisterFailure(login, userId);
                 return;
             }
             // 3. Проверка логина и пароля
-            user = Database.LoginUser(login, password);
-            if (user == null)
+            using (SqlCommand command = new SqlCommand(
+                "SELECT u.UserSurname + ' ' + u.UserName + " +
+                "ISNULL(' ' + u.UserPatronymic, ''), r.RoleName " +
+                "FROM [User] u INNER JOIN Role r ON r.IDRole = u.IDRole " +
+                "WHERE u.Login = @Login AND u.[Password] = @Password;", connection))
             {
-                MessageBox.Show(MsgBadLogin, "Ошибка авторизации",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-                txtPassword.Clear();
-                RegisterFailure(login, existing);
-                return;
+                command.Parameters.AddWithValue("@Login", login);
+                command.Parameters.AddWithValue("@Password", password);
+                using SqlDataReader reader = command.ExecuteReader();
+                if (!reader.Read())
+                {
+                    MessageBox.Show(MsgBadLogin, "Ошибка авторизации",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    txtPassword.Clear();
+                    RegisterFailure(login, userId);
+                    return;
+                }
+                fullName = reader.GetString(0);
+                role = reader.GetString(1);
             }
         }
         catch (Exception ex)
         {
             MessageBox.Show("Не удалось подключиться к базе данных.\n" +
                 "Проверьте, что сервер MS SQL Server запущен, база данных создана " +
-                "скриптом db/schema.sql, а строка подключения в App.xaml.cs указана верно.\n" +
+                "скриптом db/schema.sql, а строка подключения в Core/DbContext.cs указана верно.\n" +
                 "Подробности: " + ex.Message,
                 "Ошибка подключения", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
         // Успех: сброс счётчика неудач, приветственное сообщение, переход в каталог
         _failedAttempts.Remove(login);
-        App.CurrentUserFullName = user.FullName;
-        App.CurrentRole = user.RoleName;
-        App.CurrentUserID = user.IDUser;
+        App.CurrentUserFullName = fullName;
+        App.CurrentRole = role;
+        App.CurrentUserID = userId;
         MessageBox.Show(MsgSuccess, "Авторизация",
             MessageBoxButton.OK, MessageBoxImage.Information);
         OpenCatalog();
     }
 
     /// <summary>Регистрирует неудачную попытку; после третьей подряд — блокировка.</summary>
-    private void RegisterFailure(string login, User existing)
+    private void RegisterFailure(string login, int userId)
     {
         _failedAttempts.TryGetValue(login, out int count);
         count++;
         _failedAttempts[login] = count;
-        if (count >= 3 && existing != null)
+        if (count >= 3 && userId > 0)
         {
-            Database.SetUserBlocked(existing.IDUser, true);
+            using SqlConnection connection = DbContext.CreateConnection();
+            using SqlCommand block = new SqlCommand(
+                "UPDATE [User] SET IsBlocked = 1 WHERE IDUser = @Id;", connection);
+            block.Parameters.AddWithValue("@Id", userId);
+            connection.Open();
+            block.ExecuteNonQuery();
             MessageBox.Show(MsgBlocked, "Ошибка авторизации",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -292,7 +322,18 @@ public partial class MainWindow : Window
         try
         {
             string login = txtLogin.Text.Trim();
-            RegisterFailure(login, Database.GetUserByLogin(login));
+            int userId = 0;
+            using SqlConnection connection = DbContext.CreateConnection();
+            using SqlCommand findUser = new SqlCommand(
+                "SELECT IDUser FROM [User] WHERE Login = @Login;", connection);
+            findUser.Parameters.AddWithValue("@Login", login);
+            connection.Open();
+            object result = findUser.ExecuteScalar();
+            if (result != null)
+            {
+                userId = (int)result;
+            }
+            RegisterFailure(login, userId);
         }
         catch (Exception)
         {
