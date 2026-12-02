@@ -1,0 +1,594 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>VelosipedDrive</name>
+    </assembly>
+    <members>
+        <member name="T:VelosipedDrive.App">
+            <summary>
+            Точка входа приложения. Здесь же собраны общие настройки:
+            строка подключения, данные текущего пользователя, цвета стиля
+            и работа с фотографиями товаров.
+            </summary>
+            <summary>
+            App
+            </summary>
+        </member>
+        <member name="F:VelosipedDrive.App.ConnectionString">
+            <summary>Строка подключения к MS SQL Server (при необходимости измените Data Source).</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.CurrentUserFullName">
+            <summary>ФИО текущего пользователя для отображения в шапке окон.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.CurrentRole">
+            <summary>Роль текущего пользователя; пустая строка — гость.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.CurrentUserID">
+            <summary>ID пользователя в БД; 0 — гость (заказы без привязки).</summary>
+        </member>
+        <member name="P:VelosipedDrive.App.IsGuest">
+            <summary>Гость: роль не назначена.</summary>
+        </member>
+        <member name="P:VelosipedDrive.App.IsAdmin">
+            <summary>Администратор: полный доступ к товарам, заказам и пользователям.</summary>
+        </member>
+        <member name="P:VelosipedDrive.App.IsClient">
+            <summary>Авторизированный клиент: оформляет свои заказы.</summary>
+        </member>
+        <member name="P:VelosipedDrive.App.CanUseTools">
+            <summary>Менеджер или администратор: доступ к поиску, сортировке и фильтрам.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.AdditionalBackground">
+            <summary>Дополнительный цвет фона шапок окон по руководству по стилю.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.AccentBackground">
+            <summary>Акцентный цвет кнопок по руководству по стилю.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.BigDiscountBackground">
+            <summary>Фон строк с большой скидкой по руководству по стилю.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.OutOfStockBackground">
+            <summary>Фон строк товаров без остатка на складе по руководству по стилю.</summary>
+        </member>
+        <member name="F:VelosipedDrive.App.BigDiscountPercent">
+            <summary>Порог скидки для усиленной подсветки строки (по руководству по стилю).</summary>
+        </member>
+        <member name="M:VelosipedDrive.App.OnStartup(System.Windows.StartupEventArgs)">
+            <summary>Запуск приложения: подписка глобального обработчика исключений.</summary>
+        </member>
+        <member name="M:VelosipedDrive.App.LoadPhoto(System.String)">
+            <summary>
+            Загружает фото товара из папки images рядом с приложением;
+            если файла нет, возвращает картинку-заглушку picture.png.
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.App.SavePhoto(System.String)">
+            <summary>
+            Сохраняет выбранное администратором фото в папку images/Products,
+            уменьшая его до размеров не более 300x200 пикселей.
+            Возвращает относительный путь для записи в базу данных.
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.App.DeletePhoto(System.String)">
+            <summary>Удаляет старое фото товара из папки приложения при его замене.</summary>
+        </member>
+        <member name="M:VelosipedDrive.App.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.App.Main">
+            <summary>
+            Application Entry Point.
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.CatalogWindow">
+            <summary>
+            Окно списка товаров. Гость и клиент видят товары без фильтрации, сортировки
+            и поиска; менеджер получает поиск/сортировку/фильтрацию и просмотр заказов;
+            администратор — полное управление товарами и заказами.
+            </summary>
+            <summary>
+            CatalogWindow
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.#ctor">
+            <summary>Конструктор окна каталога: инициализирует разметку и видимость по роли.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.LoadProducts">
+            <summary>Загружает все товары из базы данных вместе со справочными названиями.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.ApplyView">
+            <summary>Применяет фильтр, поиск и сортировку в реальном времени.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.ApplyFilter(System.Collections.Generic.IEnumerable{System.Data.DataRow})">
+            <summary>Фильтр по диапазону действующей скидки.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.ApplySort(System.Collections.Generic.IEnumerable{System.Data.DataRow})">
+            <summary>Сортировка по выбранному полю и направлению.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.FillFilter">
+            <summary>Заполняет выпадающий список фильтра.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.BtnUsers_Click(System.Object,System.Windows.RoutedEventArgs)">
+            <summary>Управление пользователями: список, добавление, блокировка (администратор).</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.EditWindowAlreadyOpen">
+            <summary>Проверяет, что окно редактирования товара ещё не открыто:
+            одновременно допускается только одно такое окно.</summary>
+        </member>
+        <member name="M:VelosipedDrive.CatalogWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.MainWindow">
+            <summary>
+            Окно входа — первое окно, которое видит пользователь.
+            Проверяет логин и пароль по базе данных или открывает просмотр как гостю.
+            После неудачной попытки показывает капчу-пазл; после 3 неудачных попыток
+            подряд учётная запись блокируется (IsBlocked в таблице User).
+            </summary>
+            <summary>
+            MainWindow
+            </summary>
+        </member>
+        <member name="F:VelosipedDrive.MainWindow._failedAttempts">
+            <summary>Счётчик неудачных попыток по логину (неверный пароль ИЛИ несобранный пазл).</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.#ctor">
+            <summary>Конструктор окна входа: инициализирует разметку и фокус на логине.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.RegisterFailure(System.String,VelosipedDrive.Models.User)">
+            <summary>Регистрирует неудачную попытку; после третьей подряд — блокировка.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.ShowCaptcha">
+            <summary>Показывает капчу: при первом показе режет картинку на фрагменты,
+            при каждом показе — новое перемешивание.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.CutPuzzle">
+            <summary>Режет исходную картинку на 3×3 фрагментов (эталонный порядок) и строит сетку.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.ShufflePuzzle">
+            <summary>Перемешивает фрагменты (Фишер-Йетс); сразу собранный вариант исключён.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.Cell_Click(System.Object,System.Windows.Input.MouseButtonEventArgs)">
+            <summary>Клик по ячейке: первый клик выбирает, второй — меняет местами.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.RedrawPuzzle">
+            <summary>Перерисовывает ячейки по текущей перестановке.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.IsSolved">
+            <summary>True, если текущая перестановка совпадает с эталонной.</summary>
+        </member>
+        <member name="M:VelosipedDrive.MainWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Category">
+            <summary>Категория товара (таблица Category).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Category.IDCategory">
+            <summary>Первичный ключ категории.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Category.CategoryName">
+            <summary>Название категории товара.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Database">
+            <summary>
+            Слой доступа к данным на чистом ADO.NET (System.Data.SqlClient).
+            Все запросы параметризованы, соединение открывается на время одного
+            вызова и закрывается автоматически (using). Методы работают
+            с объектами-сущностями из папки Models.
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.Query``1(System.String,System.Func{System.Data.SqlClient.SqlDataReader,``0},System.Data.SqlClient.SqlParameter[])">
+            <summary>Выполняет SELECT и отображает строки в список сущностей.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.NonQuery(System.String,System.Data.SqlClient.SqlParameter[])">
+            <summary>Выполняет INSERT/UPDATE/DELETE, возвращает число затронутых строк.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.Scalar(System.String,System.Data.SqlClient.SqlParameter[])">
+            <summary>Выполняет запрос, возвращающий одно значение (COUNT, ID и т.п.).</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.LoginUser(System.String,System.String)">
+            <summary>Ищет пользователя с такой парой логин/пароль; null — не найден.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetUsers">
+            <summary>Все пользователи с названиями ролей.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetUserByLogin(System.String)">
+            <summary>Пользователь по логину без проверки пароля; null — не найден.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.IsLoginTaken(System.String,System.Int32)">
+            <summary>True, если логин уже занят другим пользователем.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.AddUser(VelosipedDrive.Models.User)">
+            <summary>Добавляет пользователя, возвращает присвоенный IDUser.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.UpdateUser(VelosipedDrive.Models.User)">
+            <summary>Обновляет данные пользователя по IDUser.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.SetUserBlocked(System.Int32,System.Boolean)">
+            <summary>Блокирует или разблокирует учётную запись пользователя.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetRoles">
+            <summary>Справочник ролей пользователей.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetOrderStatuses">
+            <summary>Справочник статусов заказов.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetUnits">
+            <summary>Справочник единиц измерения товаров.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetCategories">
+            <summary>Справочник категорий товаров.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetManufacturers">
+            <summary>Справочник производителей товаров.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetSuppliers">
+            <summary>Справочник поставщиков товаров.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetPickupPoints">
+            <summary>Справочник пунктов выдачи заказов.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetProducts">
+            <summary>Каталог товаров с наименованиями справочников для отображения.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.AddProduct(VelosipedDrive.Models.Product)">
+            <summary>Добавляет товар, возвращает присвоенный ProductID.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.UpdateProduct(VelosipedDrive.Models.Product)">
+            <summary>Обновляет данные товара по ProductID.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.DeleteProduct(System.Int32)">
+            <summary>Удаляет товар; false — товара с таким ID не было.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.IsProductInOrders(System.Int32)">
+            <summary>True, если товар входит хотя бы в один заказ (удалять нельзя).</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetOrders">
+            <summary>Все заказы с названиями статусов, адресами пунктов выдачи и ФИО клиентов.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetOrderProducts">
+            <summary>Состав всех заказов.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.GetOrderProducts(System.Int32)">
+            <summary>Состав одного заказа.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.AddOrder(VelosipedDrive.Models.Order,System.Collections.Generic.List{VelosipedDrive.Models.OrderProduct})">
+            <summary>Создаёт заказ со составом в одной транзакции; возвращает IDOrder.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.UpdateOrder(VelosipedDrive.Models.Order)">
+            <summary>Обновляет даты, пункт выдачи и статус заказа.</summary>
+        </member>
+        <member name="M:VelosipedDrive.Models.Database.DeleteOrder(System.Int32)">
+            <summary>Удаляет заказ: возвращает товары на склад, затем удаляет состав и заказ.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Manufacturer">
+            <summary>Производитель товара (таблица Manufacturer).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Manufacturer.IDManufacturer">
+            <summary>Первичный ключ производителя.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Manufacturer.ManufacturerName">
+            <summary>Название производителя.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Order">
+            <summary>Заказ покупателя (таблица [Order]).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.IDOrder">
+            <summary>Первичный ключ заказа.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.OrderDate">
+            <summary>Дата оформления заказа.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.OrderDeliveryDate">
+            <summary>Дата выдачи заказа (не раньше даты заказа).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.IDPickupPoint">
+            <summary>Ссылка на пункт выдачи (таблица PickupPoint).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.IDUser">
+            <summary>Ссылка на пользователя; 0 — заказ без авторизации (NULL в БД).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.OrderCode">
+            <summary>Код для получения заказа (уникальный номер).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.IDStatus">
+            <summary>Ссылка на статус заказа (таблица OrderStatus).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.StatusName">
+            <summary>Название статуса (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.PickupPointAddress">
+            <summary>Адрес пункта выдачи (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Order.UserFullName">
+            <summary>ФИО пользователя, оформившего заказ (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.OrderProduct">
+            <summary>Позиция состава заказа (таблица OrderProduct).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.OrderProduct.IDOrder">
+            <summary>Заказ, которому принадлежит позиция (часть составного PK).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.OrderProduct.IDProduct">
+            <summary>Товар в позиции заказа (часть составного PK).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.OrderProduct.ProductCount">
+            <summary>Количество товара в позиции (больше нуля).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.OrderProduct.ProductName">
+            <summary>Название товара (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.OrderStatus">
+            <summary>Статус заказа (таблица OrderStatus).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.OrderStatus.IDStatus">
+            <summary>Первичный ключ статуса.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.OrderStatus.StatusName">
+            <summary>Название статуса: Новый или Завершен.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.PickupPoint">
+            <summary>Пункт выдачи заказов (таблица PickupPoint).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.PickupPoint.IDPickupPoint">
+            <summary>Первичный ключ пункта выдачи.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.PickupPoint.Address">
+            <summary>Адрес пункта выдачи.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Product">
+            <summary>Товар каталога (таблица Product).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.ProductID">
+            <summary>Первичный ключ товара (артикул).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.ProductName">
+            <summary>Наименование товара.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.ProductDescription">
+            <summary>Описание товара; в БД может быть NULL.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.ProductPhoto">
+            <summary>Относительный путь к файлу фотографии; в БД может быть NULL.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.ProductPrice">
+            <summary>Цена товара без учёта скидки.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.CurrentDiscount">
+            <summary>Текущая скидка в процентах (0–100).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.QuantityInStock">
+            <summary>Количество товара на складе.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.IDUnit">
+            <summary>Ссылка на единицу измерения (таблица Unit).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.IDCategory">
+            <summary>Ссылка на категорию товара (таблица Category).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.IDSupplier">
+            <summary>Ссылка на поставщика (таблица Supplier).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.IDManufacturer">
+            <summary>Ссылка на производителя (таблица Manufacturer).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.UnitName">
+            <summary>Название единицы измерения (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.CategoryName">
+            <summary>Название категории (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.SupplierName">
+            <summary>Название поставщика (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Product.ManufacturerName">
+            <summary>Название производителя (заполняется JOIN-запросом).</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Role">
+            <summary>Роль пользователя (таблица Role).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Role.IDRole">
+            <summary>Первичный ключ роли.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Role.RoleName">
+            <summary>Название роли: Администратор, Менеджер или Авторизированный клиент.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Supplier">
+            <summary>Поставщик товара (таблица Supplier).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Supplier.IDSupplier">
+            <summary>Первичный ключ поставщика.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Supplier.SupplierName">
+            <summary>Название поставщика.</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.Unit">
+            <summary>Единица измерения товара (таблица Unit).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Unit.IDUnit">
+            <summary>Первичный ключ единицы измерения.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.Unit.UnitName">
+            <summary>Название единицы измерения, например «шт.».</summary>
+        </member>
+        <member name="T:VelosipedDrive.Models.User">
+            <summary>Пользователь системы (таблица [User]).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.IDUser">
+            <summary>Первичный ключ пользователя.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.IDRole">
+            <summary>Ссылка на роль пользователя (таблица Role).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.UserSurname">
+            <summary>Фамилия пользователя.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.UserName">
+            <summary>Имя пользователя.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.UserPatronymic">
+            <summary>Отчество пользователя; в БД может быть NULL.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.Login">
+            <summary>Логин пользователя для входа.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.Password">
+            <summary>Пароль пользователя для входа.</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.IsBlocked">
+            <summary>True — учётная запись заблокирована (после 3 неудачных входов).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.RoleName">
+            <summary>Название роли (заполняется JOIN-запросом — для отображения).</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.StatusName">
+            <summary>Статус для отображения: «Активен» или «Заблокирован».</summary>
+        </member>
+        <member name="P:VelosipedDrive.Models.User.FullName">
+            <summary>ФИО целиком: фамилия, имя и (если есть) отчество.</summary>
+        </member>
+        <member name="T:VelosipedDrive.OrderEditWindow">
+            <summary>
+            Окно добавления нового заказа (orderId = 0) или редактирования
+            существующего. Состав собирается кнопками из списка товаров —
+            несколько позиций с изменением количества («корзина»).
+            Оформить заказ могут клиент и администратор, редактировать — только администратор.
+            </summary>
+            <summary>
+            OrderEditWindow
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.#ctor(System.Int32)">
+            <summary>Окно добавления нового заказа (orderId = 0) или редактирования существующего.</summary>
+        </member>
+        <member name="T:VelosipedDrive.OrderEditWindow.ProductOption">
+            <summary>Товар в выпадающем списке: ID, название, цена со скидкой и остаток.</summary>
+        </member>
+        <member name="T:VelosipedDrive.OrderEditWindow.OrderLine">
+            <summary>Позиция состава заказа (корзины): товар, цена и количество.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.FillProducts">
+            <summary>Список товаров для выпадающего списка с ценой со скидкой и остатком.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.CapFor(System.Int32)">
+            <summary>Лимит склада для позиции: остаток в БД плюс старый состав заказа
+            (при редактировании он возвращается на склад при сохранении).</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.BtnAddItem_Click(System.Object,System.Windows.RoutedEventArgs)">
+            <summary>Добавляет выбранный товар в состав (корзину) с контролем остатка.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.RefreshItems">
+            <summary>Перерисовывает состав и итоговую сумму заказа.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.LoadOrder">
+            <summary>Подгружает выбранный заказ и заполняет состав (корзину) его позициями.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.GetNextCode">
+            <summary>Следующий код для получения: на 1 больше максимального в базе.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.ApplyStockDelta(System.Data.SqlClient.SqlConnection,System.Data.SqlClient.SqlTransaction,System.Collections.Generic.List{System.Collections.Generic.KeyValuePair{System.Int32,System.Int32}},System.Int32)">
+            <summary>Изменяет остаток на складе на sign × количество (-1 списать, +1 вернуть).</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrderEditWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.OrdersWindow">
+            <summary>
+            Окно списка заказов: менеджер просматривает, администратор
+            дополнительно добавляет, редактирует и удаляет заказы.
+            </summary>
+            <summary>
+            OrdersWindow
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.OrdersWindow.#ctor">
+            <summary>Конструктор окна заказов: инициализирует разметку и видимость по роли.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrdersWindow.LoadOrders">
+            <summary>Загружает заказы с пунктами выдачи, клиентами, статусами и составом.</summary>
+        </member>
+        <member name="M:VelosipedDrive.OrdersWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.ProductEditWindow">
+            <summary>
+            Окно добавления нового товара (productId = 0) или редактирования
+            существующего. Доступно только администратору.
+            </summary>
+            <summary>
+            ProductEditWindow
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.ProductEditWindow.#ctor(System.Int32)">
+            <summary>Окно добавления нового товара (productId = 0) или редактирования существующего.</summary>
+        </member>
+        <member name="M:VelosipedDrive.ProductEditWindow.FillLookups">
+            <summary>Заполняет выпадающие списки справочниками из базы данных.</summary>
+        </member>
+        <member name="M:VelosipedDrive.ProductEditWindow.LoadProduct">
+            <summary>Подгружает данные выбранного товара в поля формы.</summary>
+        </member>
+        <member name="M:VelosipedDrive.ProductEditWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.UserEditWindow">
+            <summary>
+            Окно добавления нового пользователя (userId = 0) или редактирования
+            существующего. Логин проверяется на уникальность.
+            </summary>
+            <summary>
+            UserEditWindow
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.UserEditWindow.#ctor(System.Int32)">
+            <summary>Окно добавления нового пользователя (userId = 0) или редактирования существующего.</summary>
+        </member>
+        <member name="M:VelosipedDrive.UserEditWindow.FillRoles">
+            <summary>Список ролей из справочника Role.</summary>
+        </member>
+        <member name="M:VelosipedDrive.UserEditWindow.LoadUser">
+            <summary>Подгружает данные редактируемого пользователя в поля формы.</summary>
+        </member>
+        <member name="M:VelosipedDrive.UserEditWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+        <member name="T:VelosipedDrive.UsersWindow">
+            <summary>
+            Окно управления пользователями: список всех учётных записей
+            (сущности из Models через Database.GetUsers), добавление, редактирование,
+            блокировка/разблокировка. Доступно только администратору.
+            </summary>
+            <summary>
+            UsersWindow
+            </summary>
+        </member>
+        <member name="M:VelosipedDrive.UsersWindow.#ctor">
+            <summary>Конструктор окна пользователей: инициализирует разметку.</summary>
+        </member>
+        <member name="M:VelosipedDrive.UsersWindow.LoadUsers">
+            <summary>Загружает всех пользователей из базы данных.</summary>
+        </member>
+        <member name="M:VelosipedDrive.UsersWindow.BtnToggleBlock_Click(System.Object,System.Windows.RoutedEventArgs)">
+            <summary>Переключает блокировку учётной записи: заблокировать или разблокировать.</summary>
+        </member>
+        <member name="M:VelosipedDrive.UsersWindow.InitializeComponent">
+            <summary>
+            InitializeComponent
+            </summary>
+        </member>
+    </members>
+</doc>
