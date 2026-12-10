@@ -137,15 +137,15 @@
             <summary>
             Окно входа — первое окно, которое видит пользователь.
             Проверяет логин и пароль по базе данных или открывает просмотр как гостю.
-            После неудачной попытки показывает капчу-пазл; после 3 неудачных попыток
-            подряд учётная запись блокируется (IsBlocked в таблице User).
+            После неудачной попытки показывает капчу с текстовым кодом; после 3 неудачных
+            попыток подряд учётная запись блокируется (IsBlocked в таблице User).
             </summary>
             <summary>
             MainWindow
             </summary>
         </member>
         <member name="F:VelosipedDrive.MainWindow._failedAttempts">
-            <summary>Счётчик неудачных попыток по логину (неверный пароль ИЛИ несобранный пазл).</summary>
+            <summary>Счётчик неудачных попыток по логину (неверный пароль).</summary>
         </member>
         <member name="M:VelosipedDrive.MainWindow.#ctor">
             <summary>Конструктор окна входа: инициализирует разметку и фокус на логине.</summary>
@@ -154,26 +154,13 @@
             <summary>Регистрирует неудачную попытку; после третьей подряд — блокировка.</summary>
         </member>
         <member name="M:VelosipedDrive.MainWindow.TxtLogin_TextChanged(System.Object,System.Windows.Controls.TextChangedEventArgs)">
-            <summary>Смена логина сбрасывает решённую капчу: пазл нужно собрать заново.</summary>
+            <summary>Смена логина сбрасывает пройденную капчу: код нужно ввести заново.</summary>
         </member>
         <member name="M:VelosipedDrive.MainWindow.ShowCaptcha">
-            <summary>Показывает капчу: при первом показе режет картинку на фрагменты,
-            при каждом показе — новое перемешивание.</summary>
+            <summary>Показывает капчу: новый код при каждом показе.</summary>
         </member>
-        <member name="M:VelosipedDrive.MainWindow.CutPuzzle">
-            <summary>Режет исходную картинку на 3×3 фрагментов (эталонный порядок) и строит сетку.</summary>
-        </member>
-        <member name="M:VelosipedDrive.MainWindow.ShufflePuzzle">
-            <summary>Перемешивает фрагменты (Фишер-Йетс); сразу собранный вариант исключён.</summary>
-        </member>
-        <member name="M:VelosipedDrive.MainWindow.Cell_Click(System.Object,System.Windows.Input.MouseButtonEventArgs)">
-            <summary>Клик по ячейке: первый клик выбирает, второй — меняет местами.</summary>
-        </member>
-        <member name="M:VelosipedDrive.MainWindow.RedrawPuzzle">
-            <summary>Перерисовывает ячейки по текущей перестановке.</summary>
-        </member>
-        <member name="M:VelosipedDrive.MainWindow.IsSolved">
-            <summary>True, если текущая перестановка совпадает с эталонной.</summary>
+        <member name="M:VelosipedDrive.MainWindow.GenerateCaptcha">
+            <summary>Генерирует новый код капчи и очищает поле ввода.</summary>
         </member>
         <member name="M:VelosipedDrive.MainWindow.InitializeComponent">
             <summary>

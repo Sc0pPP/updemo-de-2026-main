@@ -1,19 +1,15 @@
 using MirIgrushek.Core;
 using System.Data.SqlClient;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace MirIgrushek;
 
 /// <summary>
 /// Окно входа — первое окно, которое видит пользователь.
 /// Проверяет логин и пароль по базе данных или открывает просмотр как гостю.
-/// После неудачной попытки показывает капчу-пазл; после 3 неудачных попыток
-/// подряд учётная запись блокируется (IsBlocked в таблице User).
+/// После неудачной попытки показывает капчу с текстовым кодом; после 3 неудачных
+/// попыток подряд учётная запись блокируется (IsBlocked в таблице User).
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -22,21 +18,15 @@ public partial class MainWindow : Window
     private const string MsgSuccess = "Вы успешно авторизовались";
     private const string MsgBlocked = "Вы заблокированы. Обратитесь к администратору";
 
-    /// <summary>Счётчик неудачных попыток по логину (неверный пароль ИЛИ несобранный пазл).</summary>
+    /// <summary>Счётчик неудачных попыток по логину (неверный пароль).</summary>
     private readonly Dictionary<string, int> _failedAttempts = new Dictionary<string, int>();
 
-    // ---- Состояние капчи-пазла ----
-    private const int GridSize = 3;                                  // пазл 3×3
-    private readonly List<Border> _cells = new List<Border>();       // ячейки сетки
-    private readonly List<ImageSource> _fragments = new List<ImageSource>(); // эталонные фрагменты
-    private readonly int[] _puzzleOrder = new int[GridSize * GridSize]; // текущая перестановка
-    private int _firstCell = -1;                                     // выбранная первая ячейка
-    private bool _captchaSolved;                                     // пазл собран
-
-    private static readonly SolidColorBrush CellBorder =
-        new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DEB887"));
-    private static readonly SolidColorBrush CellSelected =
-        new SolidColorBrush((Color)ColorConverter.ConvertFromString("#B8860B"));
+    // ---- Состояние текстовой капчи ----
+    private const string CaptchaChars = "ABCEHKMPTX23456789"; // без похожих символов (O/0, S/5)
+    private const int CaptchaLength = 5;
+    private readonly Random _random = new Random();
+    private string _captchaCode = "";    // текущий показанный код
+    private bool _captchaPassed;         // код введён верно
 
     /// <summary>Конструктор окна входа: инициализирует разметку и фокус на логине.</summary>
     public MainWindow()
@@ -79,12 +69,24 @@ public partial class MainWindow : Window
                     }
                 }
             }
-            // 2. Капча показана — вход только с собранным пазлом
-            if (captchaPanel.Visibility == Visibility.Visible && !_captchaSolved)
+            // 2. Капча показана — вход только с верно введённым кодом
+            if (captchaPanel.Visibility == Visibility.Visible && !_captchaPassed)
             {
-                MessageBox.Show("Соберите контрольный пазл и нажмите «Проверить», чтобы продолжить.",
-                    "Контрольная проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                string entered = txtCaptcha.Text.Trim().ToUpperInvariant();
+                if (entered.Length == 0)
+                {
+                    MessageBox.Show("Введите контрольный код с картинки, чтобы продолжить.",
+                        "Контрольная проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (entered != _captchaCode)
+                {
+                    MessageBox.Show("Неверный код. Попробуйте ещё раз.",
+                        "Контрольная проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    GenerateCaptcha();
+                    return;
+                }
+                _captchaPassed = true;
             }
             // 3. Проверка логина и пароля
             using (SqlCommand command = new SqlCommand(
@@ -160,12 +162,12 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Смена логина сбрасывает решённую капчу: пазл нужно собрать заново.</summary>
-    private void TxtLogin_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    /// <summary>Смена логина сбрасывает пройденную капчу: код нужно ввести заново.</summary>
+    private void TxtLogin_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (captchaPanel != null && captchaPanel.Visibility == Visibility.Visible && _cells.Count > 0)
+        if (captchaPanel != null && captchaPanel.Visibility == Visibility.Visible)
         {
-            ShufflePuzzle();
+            GenerateCaptcha();
         }
     }
 
@@ -188,7 +190,7 @@ public partial class MainWindow : Window
             App.CurrentUserID = 0;
             txtPassword.Clear();
             captchaPanel.Visibility = Visibility.Collapsed;
-            _captchaSolved = false;
+            _captchaPassed = false;
             Height = 500;
             Top = (SystemParameters.WorkArea.Height - Height) / 2;
             Left = (SystemParameters.WorkArea.Width - Width) / 2;
@@ -199,175 +201,32 @@ public partial class MainWindow : Window
         Hide();
     }
 
-    // =================== Капча-пазл 3×3 ===================
+    // =================== Текстовая капча ===================
 
-    /// <summary>Показывает капчу: при первом показе режет картинку на фрагменты,
-    /// при каждом показе — новое перемешивание.</summary>
+    /// <summary>Показывает капчу: новый код при каждом показе.</summary>
     private void ShowCaptcha()
     {
-        if (_fragments.Count == 0)
-        {
-            CutPuzzle();
-        }
         captchaPanel.Visibility = Visibility.Visible;
-        // Окно вырастает под панель, но не выходит за пределы рабочей области экрана
-        Height = Math.Min(760, SystemParameters.WorkArea.Height - 40);
+        Height = 600;
         Top = (SystemParameters.WorkArea.Height - Height) / 2;
         Left = (SystemParameters.WorkArea.Width - Width) / 2;
-        ShufflePuzzle();
+        GenerateCaptcha();
     }
 
-    /// <summary>Режет исходную картинку на 3×3 фрагментов (эталонный порядок) и строит сетку.</summary>
-    private void CutPuzzle()
+    /// <summary>Генерирует новый код капчи и очищает поле ввода.</summary>
+    private void GenerateCaptcha()
     {
-        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "images", "picture.png");
-        BitmapImage source = new BitmapImage();
-        source.BeginInit();
-        source.CacheOption = BitmapCacheOption.OnLoad;
-        source.UriSource = File.Exists(path)
-            ? new Uri(path, UriKind.Absolute)
-            : new Uri("pack://application:,,,/Resources/icon.png", UriKind.Absolute);
-        source.EndInit();
-        int w = source.PixelWidth / GridSize;
-        int h = source.PixelHeight / GridSize;
-        for (int row = 0; row < GridSize; row++)
+        char[] code = new char[CaptchaLength];
+        for (int i = 0; i < CaptchaLength; i++)
         {
-            for (int col = 0; col < GridSize; col++)
-            {
-                _fragments.Add(new CroppedBitmap(source,
-                    new Int32Rect(col * w, row * h, w, h)));
-            }
+            code[i] = CaptchaChars[_random.Next(CaptchaChars.Length)];
         }
-        for (int i = 0; i < GridSize; i++)
+        _captchaCode = new string(code);
+        _captchaPassed = false;
+        captchaCodeText.Text = _captchaCode;
+        if (txtCaptcha != null)
         {
-            puzzleGrid.RowDefinitions.Add(new RowDefinition());
-            puzzleGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            txtCaptcha.Clear();
         }
-        for (int i = 0; i < GridSize * GridSize; i++)
-        {
-            Border cell = new Border
-            {
-                BorderBrush = CellBorder,
-                BorderThickness = new Thickness(1),
-                Margin = new Thickness(1),
-                Cursor = Cursors.Hand,
-                Tag = i,
-                Child = new Image { Source = _fragments[i], Stretch = Stretch.Fill }
-            };
-            cell.MouseLeftButtonDown += Cell_Click;
-            Grid.SetRow(cell, i / GridSize);
-            Grid.SetColumn(cell, i % GridSize);
-            puzzleGrid.Children.Add(cell);
-            _cells.Add(cell);
-        }
-    }
-
-    /// <summary>Перемешивает фрагменты (Фишер-Йетс); сразу собранный вариант исключён.</summary>
-    private void ShufflePuzzle()
-    {
-        Random random = new Random();
-        do
-        {
-            for (int i = 0; i < GridSize * GridSize; i++)
-            {
-                _puzzleOrder[i] = i;
-            }
-            for (int i = GridSize * GridSize - 1; i > 0; i--)
-            {
-                int j = random.Next(i + 1);
-                (_puzzleOrder[i], _puzzleOrder[j]) = (_puzzleOrder[j], _puzzleOrder[i]);
-            }
-        } while (IsSolved());
-        _firstCell = -1;
-        _captchaSolved = false;
-        RedrawPuzzle();
-    }
-
-    /// <summary>Клик по ячейке: первый клик выбирает, второй — меняет местами.</summary>
-    private void Cell_Click(object sender, MouseButtonEventArgs e)
-    {
-        int cell = (int)((Border)sender).Tag;
-        if (_firstCell < 0)
-        {
-            _firstCell = cell;
-            _cells[cell].BorderBrush = CellSelected;
-            _cells[cell].BorderThickness = new Thickness(2);
-        }
-        else if (_firstCell == cell)
-        {
-            _firstCell = -1; // повторный клик по той же ячейке снимает выбор
-            _cells[cell].BorderBrush = CellBorder;
-            _cells[cell].BorderThickness = new Thickness(1);
-        }
-        else
-        {
-            (_puzzleOrder[_firstCell], _puzzleOrder[cell]) =
-                (_puzzleOrder[cell], _puzzleOrder[_firstCell]);
-            _firstCell = -1;
-            RedrawPuzzle();
-            _captchaSolved = IsSolved();
-        }
-    }
-
-    /// <summary>Перерисовывает ячейки по текущей перестановке.</summary>
-    private void RedrawPuzzle()
-    {
-        for (int i = 0; i < GridSize * GridSize; i++)
-        {
-            ((Image)_cells[i].Child).Source = _fragments[_puzzleOrder[i]];
-            _cells[i].BorderBrush = CellBorder;
-            _cells[i].BorderThickness = new Thickness(1);
-        }
-    }
-
-    /// <summary>True, если текущая перестановка совпадает с эталонной.</summary>
-    private bool IsSolved()
-    {
-        for (int i = 0; i < GridSize * GridSize; i++)
-        {
-            if (_puzzleOrder[i] != i)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private void BtnPuzzleCheck_Click(object sender, RoutedEventArgs e)
-    {
-        _captchaSolved = IsSolved();
-        if (_captchaSolved)
-        {
-            MessageBox.Show("Пазл собран верно.", "Контрольная проверка",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        MessageBox.Show("Пазл собран неверно. Продолжайте или нажмите «Обновить».",
-            "Контрольная проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
-        try
-        {
-            string login = txtLogin.Text.Trim();
-            int userId = 0;
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand findUser = new SqlCommand(
-                "SELECT IDUser FROM [User] WHERE Login = @Login;", connection);
-            findUser.Parameters.AddWithValue("@Login", login);
-            connection.Open();
-            object result = findUser.ExecuteScalar();
-            if (result != null)
-            {
-                userId = (int)result;
-            }
-            RegisterFailure(login, userId);
-        }
-        catch (Exception)
-        {
-            ShowCaptcha();
-        }
-    }
-
-    private void BtnPuzzleRefresh_Click(object sender, RoutedEventArgs e)
-    {
-        ShufflePuzzle();
     }
 }
