@@ -16,6 +16,7 @@ public partial class ProductEditWindow : Window
     private readonly int _productId;
     private string _oldPhoto = "";
     private string _pickedPhotoPath = "";
+    private bool _loadFailed;
 
     /// <summary>Окно добавления нового товара (productId = 0) или редактирования существующего.</summary>
     public ProductEditWindow(int productId)
@@ -35,6 +36,16 @@ public partial class ProductEditWindow : Window
         {
             Title = "Редактирование товара — ООО «ВелосипедДрайв»";
             LoadProduct();
+        }
+    }
+
+    /// <summary>Если запись не загрузилась, форма закрывается, чтобы не перезаписать товар пустыми полями.</summary>
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_loadFailed)
+        {
+            DialogResult = false;
+            Close();
         }
     }
 
@@ -77,9 +88,9 @@ public partial class ProductEditWindow : Window
             using SqlDataReader reader = command.ExecuteReader();
             if (!reader.Read())
             {
+                _loadFailed = true;
                 MessageBox.Show("Товар не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                Close();
                 return;
             }
             txtId.Text = reader["ProductID"].ToString(); // ID только для чтения
@@ -97,6 +108,7 @@ public partial class ProductEditWindow : Window
         }
         catch (Exception ex)
         {
+            _loadFailed = true;
             MessageBox.Show("Не удалось загрузить данные товара.\nПодробности: " + ex.Message,
                 "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -113,17 +125,30 @@ public partial class ProductEditWindow : Window
         {
             return;
         }
-        _pickedPhotoPath = dialog.FileName;
-        BitmapImage preview = new BitmapImage();
-        preview.BeginInit();
-        preview.CacheOption = BitmapCacheOption.OnLoad;
-        preview.UriSource = new Uri(_pickedPhotoPath, UriKind.Absolute);
-        preview.EndInit();
-        imgPhoto.Source = preview;
+        try
+        {
+            BitmapImage preview = new BitmapImage();
+            preview.BeginInit();
+            preview.CacheOption = BitmapCacheOption.OnLoad;
+            preview.UriSource = new Uri(dialog.FileName, UriKind.Absolute);
+            preview.EndInit();
+            _pickedPhotoPath = dialog.FileName;
+            imgPhoto.Source = preview;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось открыть выбранный файл как изображение.\n" +
+                "Выберите корректный файл JPG или PNG.\nПодробности: " + ex.Message,
+                "Ошибка изображения", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
+        if (_loadFailed)
+        {
+            return;
+        }
         // ---- Проверка полей формы ----
         string name = txtName.Text.Trim();
         if (name.Length == 0)

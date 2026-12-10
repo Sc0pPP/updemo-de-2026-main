@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Добавление товара — ООО «ВелосипедДрайв»" Icon="pack://application:,,,/VelosipedDrive;component/Resources/icon.ico"
-        Height="600" Width="560" ResizeMode="CanMinimize"
+        Height="630" Width="650" MinHeight="520" MinWidth="620" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        FontFamily="Arial" Background="White">
+        FontFamily="Arial" Background="White" Loaded="Window_Loaded">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
     <Grid Margin="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="170"/>
@@ -15,49 +16,49 @@
                 <Image x:Name="imgPhoto" Width="146" Height="96" Stretch="Uniform"/>
             </Border>
             <Button Content="Выбрать фото" Width="150" Height="28" Margin="0,6,0,0"
-                    Background="#6A5ACD" Cursor="Hand" Click="BtnPickPhoto_Click"/>
+                    Background="#6A5ACD" Foreground="White" Cursor="Hand" Click="BtnPickPhoto_Click"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="8,0,0,0">
             <StackPanel x:Name="rowId" Orientation="Horizontal" Margin="0,4,0,0">
-                <TextBlock Text="ID товара:" Width="150" VerticalAlignment="Center"/>
+                <TextBlock Text="ID товара:" Width="160" VerticalAlignment="Center"/>
                 <TextBlock x:Name="txtId" FontWeight="Bold" VerticalAlignment="Center"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Наименование:" Width="150" VerticalAlignment="Center"/>
-                <TextBox x:Name="txtName" Width="200" Height="26" VerticalContentAlignment="Center"/>
+                <TextBlock Text="Наименование:" Width="160" VerticalAlignment="Center"/>
+                <TextBox x:Name="txtName" Width="230" Height="26" VerticalContentAlignment="Center"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Категория товара:" Width="150" VerticalAlignment="Center"/>
-                <ComboBox x:Name="cmbCategory" Width="200" Height="26"
+                <TextBlock Text="Категория товара:" Width="160" VerticalAlignment="Center"/>
+                <ComboBox x:Name="cmbCategory" Width="230" Height="26"
                           DisplayMemberPath="CategoryName" SelectedValuePath="IDCategory"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Производитель:" Width="150" VerticalAlignment="Center"/>
-                <TextBox x:Name="txtManufacturer" Width="200" Height="26" VerticalContentAlignment="Center"/>
+                <TextBlock Text="Производитель:" Width="160" VerticalAlignment="Center"/>
+                <TextBox x:Name="txtManufacturer" Width="230" Height="26" VerticalContentAlignment="Center"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Поставщик:" Width="150" VerticalAlignment="Center"/>
-                <ComboBox x:Name="cmbSupplier" Width="200" Height="26"
+                <TextBlock Text="Поставщик:" Width="160" VerticalAlignment="Center"/>
+                <ComboBox x:Name="cmbSupplier" Width="230" Height="26"
                           DisplayMemberPath="SupplierName" SelectedValuePath="IDSupplier"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Цена:" Width="150" VerticalAlignment="Center"/>
-                <TextBox x:Name="txtPrice" Width="200" Height="26" VerticalContentAlignment="Center"
+                <TextBlock Text="Цена:" Width="160" VerticalAlignment="Center"/>
+                <TextBox x:Name="txtPrice" Width="230" Height="26" VerticalContentAlignment="Center"
                          ToolTip="Стоимость не может быть отрицательной, допускаются сотые части"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Единица измерения:" Width="150" VerticalAlignment="Center"/>
-                <ComboBox x:Name="cmbUnit" Width="200" Height="26"
+                <TextBlock Text="Единица измерения:" Width="160" VerticalAlignment="Center"/>
+                <ComboBox x:Name="cmbUnit" Width="230" Height="26"
                           DisplayMemberPath="UnitName" SelectedValuePath="IDUnit"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Количество на складе:" Width="150" VerticalAlignment="Center"/>
-                <TextBox x:Name="txtStock" Width="200" Height="26" VerticalContentAlignment="Center"
+                <TextBlock Text="Количество на складе:" Width="160" VerticalAlignment="Center"/>
+                <TextBox x:Name="txtStock" Width="230" Height="26" VerticalContentAlignment="Center"
                          ToolTip="Количество не может быть отрицательным"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <TextBlock Text="Действующая скидка, %:" Width="150" VerticalAlignment="Center"/>
-                <TextBox x:Name="txtDiscount" Width="200" Height="26" VerticalContentAlignment="Center"
+                <TextBlock Text="Действующая скидка, %:" Width="160" VerticalAlignment="Center"/>
+                <TextBox x:Name="txtDiscount" Width="230" Height="26" VerticalContentAlignment="Center"
                          ToolTip="Целое число от 0 до 100"/>
             </StackPanel>
             <TextBlock Text="Описание товара:" Margin="0,8,0,2"/>
@@ -68,9 +69,10 @@
                         Background="#4B0082" Foreground="White" FontWeight="Bold"
                         Cursor="Hand" Click="BtnSave_Click"/>
                 <Button Content="Отмена" Width="100" Height="32" Margin="8,0,0,0"
-                        Background="#6A5ACD" Cursor="Hand"
+                        Background="#6A5ACD" Foreground="White" Cursor="Hand"
                         IsCancel="True" Click="BtnCancel_Click"/>
             </StackPanel>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>
