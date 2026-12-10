@@ -56,7 +56,7 @@
                        Text="Режим просмотра: поиск, сортировка и фильтрация доступны менеджеру и администратору."
                        Opacity="0.7"/>
             <Button x:Name="btnOrders" Content="Заказы" Width="100" Height="30"
-                    Margin="12,0,0,0" Background="#6A5ACD" Cursor="Hand"
+                    Margin="12,0,0,0" Background="#6A5ACD" Foreground="White" Cursor="Hand"
                     Visibility="Collapsed" Click="BtnOrders_Click"/>
             <Button x:Name="btnAdd" Content="Добавить товар" Width="130" Height="30"
                     Margin="8,0,0,0" Background="#4B0082" Foreground="White"
@@ -75,6 +75,8 @@
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
                     <Setter Property="FontFamily" Value="Arial"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <Setter Property="Padding" Value="4,3"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsBigDiscount}" Value="True">
                             <Setter Property="Background" Value="#483D8B"/>
@@ -97,17 +99,27 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="Наименование" Width="230"
-                                    DisplayMemberBinding="{Binding ProductName}"/>
+                    <GridViewColumn Header="Наименование" Width="230">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding ProductName}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                     <GridViewColumn Header="Категория" Width="170"
                                     DisplayMemberBinding="{Binding CategoryName}"/>
-                    <GridViewColumn Header="Описание" Width="260"
-                                    DisplayMemberBinding="{Binding ProductDescription}"/>
+                    <GridViewColumn Header="Описание" Width="260">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding ProductDescription}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                     <GridViewColumn Header="Производитель" Width="120"
                                     DisplayMemberBinding="{Binding ManufacturerName}"/>
                     <GridViewColumn Header="Поставщик" Width="130"
                                     DisplayMemberBinding="{Binding SupplierName}"/>
-                    <GridViewColumn Header="Цена" Width="180">
+                    <GridViewColumn Header="Цена" Width="190">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal">
@@ -117,10 +129,28 @@
                                                 <Setter Property="Foreground" Value="Red"/>
                                                 <Setter Property="TextDecorations" Value="Strikethrough"/>
                                                 <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBigDiscount}" Value="True">
+                                                        <Setter Property="Foreground" Value="#FFB6C1"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding CurrentDiscount}" Value="0">
                                                         <Setter Property="Foreground" Value="Black"/>
                                                         <Setter Property="TextDecorations" Value="None"/>
                                                     </DataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsBigDiscount}" Value="True"/>
+                                                            <Condition Binding="{Binding QuantityInStock}" Value="0"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Foreground" Value="Red"/>
+                                                    </MultiDataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsBigDiscount}" Value="True"/>
+                                                            <Condition Binding="{Binding QuantityInStock}" Value="0"/>
+                                                            <Condition Binding="{Binding CurrentDiscount}" Value="0"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Foreground" Value="Black"/>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
@@ -129,10 +159,21 @@
                                                Foreground="Black" FontWeight="Bold" Margin="8,0,0,0">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="Black"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding CurrentDiscount}" Value="0">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                     </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsBigDiscount}" Value="True">
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                    </DataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsBigDiscount}" Value="True"/>
+                                                            <Condition Binding="{Binding QuantityInStock}" Value="0"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Foreground" Value="Black"/>
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>

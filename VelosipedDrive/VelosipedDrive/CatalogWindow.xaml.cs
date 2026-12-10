@@ -95,7 +95,7 @@ public partial class CatalogWindow : Window
     {
         // Событие выбора сортировки приходит ещё при разборе XAML-разметки,
         // когда элементы панели (txtSearch и др.) не созданы — ждём загрузки окна
-        if (!IsLoaded)
+        if (!IsLoaded || txtSearch == null || cmbSort == null || cmbFilter == null)
         {
             return;
         }
@@ -198,6 +198,8 @@ public partial class CatalogWindow : Window
     {
         OrdersWindow ordersWindow = new OrdersWindow();
         ordersWindow.ShowDialog();
+        // Создание, изменение или удаление заказа меняет остатки на складе
+        LoadProducts();
     }
 
     /// <summary>Управление пользователями: список, добавление, блокировка (администратор).</summary>

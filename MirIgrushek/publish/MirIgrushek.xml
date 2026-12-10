@@ -153,6 +153,9 @@
         <member name="M:MirIgrushek.MainWindow.RegisterFailure(System.String,System.Int32)">
             <summary>Регистрирует неудачную попытку; после третьей подряд — блокировка.</summary>
         </member>
+        <member name="M:MirIgrushek.MainWindow.TxtLogin_TextChanged(System.Object,System.Windows.Controls.TextChangedEventArgs)">
+            <summary>Смена логина сбрасывает решённую капчу: пазл нужно собрать заново.</summary>
+        </member>
         <member name="M:MirIgrushek.MainWindow.ShowCaptcha">
             <summary>Показывает капчу: при первом показе режет картинку на фрагменты,
             при каждом показе — новое перемешивание.</summary>
@@ -255,6 +258,9 @@
         </member>
         <member name="M:MirIgrushek.ProductEditWindow.#ctor(System.Int32)">
             <summary>Окно добавления нового товара (productId = 0) или редактирования существующего.</summary>
+        </member>
+        <member name="M:MirIgrushek.ProductEditWindow.Window_Loaded(System.Object,System.Windows.RoutedEventArgs)">
+            <summary>Если запись не загрузилась, форма закрывается, чтобы не перезаписать товар пустыми полями.</summary>
         </member>
         <member name="M:MirIgrushek.ProductEditWindow.FillLookups">
             <summary>Заполняет выпадающие списки справочниками из базы данных.</summary>

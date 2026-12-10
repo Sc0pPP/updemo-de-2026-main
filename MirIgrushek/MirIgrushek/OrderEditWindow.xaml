@@ -2,30 +2,31 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Добавление заказа — ООО «МирИгрушек»" Icon="pack://application:,,,/MirIgrushek;component/Resources/icon.ico"
-        Height="600" Width="640" ResizeMode="CanMinimize"
+        Height="660" Width="740" MinWidth="700" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        FontFamily="Arial" Background="White">
+        FontFamily="Arial" Background="White" Loaded="Window_Loaded">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
     <Grid Margin="16">
         <StackPanel>
             <StackPanel x:Name="rowId" Orientation="Horizontal">
                 <TextBlock Text="Номер заказа (ID):"/>
                 <TextBlock x:Name="txtId" FontWeight="Bold" Margin="6,0,0,0"/>
             </StackPanel>
-            <TextBlock Text="Состав заказа:" FontWeight="Bold" Margin="0,8,0,2"/>
+            <TextBlock Text="Состав заказа (артикул, количество):" FontWeight="Bold" Margin="0,8,0,2"/>
             <StackPanel Orientation="Horizontal">
-                <ComboBox x:Name="cmbProduct" Width="380" Height="26"
+                <ComboBox x:Name="cmbProduct" Width="420" Height="26"
                           ToolTip="Товар со складской ценой со скидкой и остатком"/>
                 <TextBox x:Name="txtCount" Width="60" Height="26" Text="1" Margin="8,0,0,0"
                          VerticalContentAlignment="Center" ToolTip="Количество"/>
                 <Button Content="+ Добавить товар" Width="140" Height="26" Margin="8,0,0,0"
-                        Background="#DEB887" Foreground="White" FontWeight="Bold"
+                        Background="#DEB887" Foreground="Black" FontWeight="Bold"
                         Cursor="Hand" Click="BtnAddItem_Click"/>
             </StackPanel>
             <ListBox x:Name="listItems" Height="140" Margin="0,8,0,0" BorderBrush="#DEB887">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Display}" Width="440"/>
+                            <TextBlock Text="{Binding Display}" Width="470" TextTrimming="CharacterEllipsis"/>
                             <Button Content="−" Width="24" Height="24" Margin="4,0"
                                     Tag="{Binding}" Click="BtnMinus_Click"/>
                             <TextBlock Text="{Binding Count}" Width="24"
@@ -44,13 +45,18 @@
                            VerticalAlignment="Center"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <TextBlock Text="Клиент:" Width="190" VerticalAlignment="Center"/>
+                <ComboBox x:Name="cmbUser" Width="420" Height="26"
+                          DisplayMemberPath="FullName" SelectedValuePath="IDUser"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <TextBlock Text="Статус заказа:" Width="190" VerticalAlignment="Center"/>
                 <ComboBox x:Name="cmbStatus" Width="240" Height="26"
                           DisplayMemberPath="StatusName" SelectedValuePath="IDStatus"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <TextBlock Text="Адрес пункта выдачи:" Width="190" VerticalAlignment="Center"/>
-                <ComboBox x:Name="cmbPickupPoint" Width="330" Height="26"
+                <ComboBox x:Name="cmbPickupPoint" Width="420" Height="26"
                           DisplayMemberPath="Address" SelectedValuePath="IDPickupPoint"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -67,7 +73,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
                 <Button Content="Сохранить" Width="120" Height="32"
-                        Background="#DEB887" Foreground="White" FontWeight="Bold"
+                        Background="#DEB887" Foreground="Black" FontWeight="Bold"
                         Cursor="Hand" Click="BtnSave_Click"/>
                 <Button Content="Отмена" Width="100" Height="32" Margin="8,0,0,0"
                         Background="#F5DEB3" Cursor="Hand"
@@ -75,4 +81,5 @@
             </StackPanel>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

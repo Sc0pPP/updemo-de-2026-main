@@ -4,7 +4,7 @@
         Title="Управление пользователями — ООО «ВелосипедДрайв»" Icon="pack://application:,,,/VelosipedDrive;component/Resources/icon.ico"
         Height="480" Width="780" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        FontFamily="Arial" Background="White">
+        FontFamily="Arial" Background="White" Loaded="Window_Loaded">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -15,13 +15,13 @@
                     Background="#6A5ACD" Foreground="White" FontWeight="Bold"
                     Cursor="Hand" Click="BtnAddUser_Click"/>
             <Button x:Name="btnEditUser" Content="Изменить" Width="110" Height="30"
-                    Margin="8,0,0,0" Background="#4B0082" Cursor="Hand"
+                    Margin="8,0,0,0" Background="#4B0082" Foreground="White" Cursor="Hand"
                     Click="BtnEditUser_Click"/>
             <Button x:Name="btnToggleBlock" Content="Заблокировать" Width="130" Height="30"
-                    Margin="8,0,0,0" Background="#4B0082" Cursor="Hand"
+                    Margin="8,0,0,0" Background="#4B0082" Foreground="White" Cursor="Hand"
                     Click="BtnToggleBlock_Click"/>
             <Button x:Name="btnClose" Content="Назад" Width="90" Height="30"
-                    Margin="8,0,0,0" Background="#4B0082" Cursor="Hand"
+                    Margin="8,0,0,0" Background="#6A5ACD" Foreground="White" Cursor="Hand"
                     Click="BtnClose_Click"/>
         </StackPanel>
         <DataGrid Grid.Row="1" x:Name="gridUsers" AutoGenerateColumns="False"

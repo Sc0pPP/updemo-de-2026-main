@@ -18,6 +18,7 @@ public partial class OrderEditWindow : Window
     private readonly List<OrderLine> _items = new List<OrderLine>();
     private readonly List<ProductOption> _products = new List<ProductOption>();
     private readonly Dictionary<int, int> _oldItems = new Dictionary<int, int>();
+    private bool _loadFailed;
 
     /// <summary>Окно добавления нового заказа (orderId = 0) или редактирования существующего.</summary>
     public OrderEditWindow(int orderId)
@@ -28,17 +29,18 @@ public partial class OrderEditWindow : Window
         FillLookups();
         if (orderId == 0)
         {
-
             Title = "Добавление заказа — ООО «МирИгрушек»";
             rowId.Visibility = Visibility.Collapsed;
             dpOrderDate.SelectedDate = DateTime.Today;
             dpDeliveryDate.SelectedDate = DateTime.Today.AddDays(3);
             txtCode.Text = GetNextCode().ToString(); // код вычисляется +1 к максимальному
-            // Клиент оформляет покупку: статус всегда «Новый», меняет его администратор
+            cmbUser.SelectedValue = App.IsClient ? App.CurrentUserID : 0;
+            // Клиент оформляет покупку на себя: статус «Новый» и клиент фиксированы
             if (App.IsClient)
             {
                 cmbStatus.SelectedValue = 2;
                 cmbStatus.IsEnabled = false;
+                cmbUser.IsEnabled = false;
             }
         }
         else
@@ -47,6 +49,15 @@ public partial class OrderEditWindow : Window
             LoadOrder();
         }
         RefreshItems();
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_loadFailed)
+        {
+            DialogResult = false;
+            Close();
+        }
     }
 
     /// <summary>Товар в выпадающем списке: ID, название, цена со скидкой и остаток.</summary>
@@ -72,7 +83,7 @@ public partial class OrderEditWindow : Window
         public decimal Price;
         public int Count;
 
-        public string Display => Name + " — " + Price.ToString("0.00") + " ₽/шт";
+        public string Display => ID + " · " + Name + " — " + Price.ToString("0.00") + " ₽/шт";
     }
 
     /// <summary>Список товаров для выпадающего списка с ценой со скидкой и остатком.</summary>
@@ -116,12 +127,19 @@ public partial class OrderEditWindow : Window
         {
             using SqlConnection connection = DbContext.CreateConnection();
             using SqlDataAdapter adapter = new SqlDataAdapter(
-                "SELECT IDStatus, StatusName FROM OrderStatus; " +
-                "SELECT IDPickupPoint, Address FROM PickupPoint;", connection);
+                "SELECT IDStatus, StatusName FROM OrderStatus ORDER BY IDStatus; " +
+                "SELECT IDPickupPoint, Address FROM PickupPoint ORDER BY IDPickupPoint; " +
+                "SELECT IDUser, FullName FROM (" +
+                "    SELECT 0 AS IDUser, N'— Не указан —' AS FullName, 0 AS SortId " +
+                "    UNION ALL " +
+                "    SELECT IDUser, UserSurname + ' ' + UserName + " +
+                "           ISNULL(' ' + UserPatronymic, ''), IDUser AS SortId FROM [User]" +
+                ") t ORDER BY SortId;", connection);
             DataSet data = new DataSet();
             adapter.Fill(data);
             cmbStatus.ItemsSource = data.Tables[0].DefaultView;
             cmbPickupPoint.ItemsSource = data.Tables[1].DefaultView;
+            cmbUser.ItemsSource = data.Tables[2].DefaultView;
         }
         catch (Exception ex)
         {
@@ -234,7 +252,7 @@ public partial class OrderEditWindow : Window
             using SqlConnection connection = DbContext.CreateConnection();
             using SqlCommand command = new SqlCommand(@"
                 SELECT o.IDOrder, o.OrderCode, o.OrderDate, o.OrderDeliveryDate,
-                       o.IDStatus, o.IDPickupPoint,
+                       o.IDStatus, o.IDPickupPoint, o.IDUser,
                        op.IDProduct, p.ProductName, op.ProductCount, p.ProductPrice,
                        p.CurrentDiscount, p.QuantityInStock
                 FROM [Order] o
@@ -254,6 +272,7 @@ public partial class OrderEditWindow : Window
                     txtCode.Text = reader["OrderCode"].ToString();
                     cmbStatus.SelectedValue = reader["IDStatus"];
                     cmbPickupPoint.SelectedValue = reader["IDPickupPoint"];
+                    cmbUser.SelectedValue = reader["IDUser"] == DBNull.Value ? 0 : (int)reader["IDUser"];
                     dpOrderDate.SelectedDate = Convert.ToDateTime(reader["OrderDate"]);
                     dpDeliveryDate.SelectedDate = Convert.ToDateTime(reader["OrderDeliveryDate"]);
                 }
@@ -275,13 +294,14 @@ public partial class OrderEditWindow : Window
             }
             if (!headerRead)
             {
+                _loadFailed = true;
                 MessageBox.Show("Заказ не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                Close();
             }
         }
         catch (Exception ex)
         {
+            _loadFailed = true;
             MessageBox.Show("Не удалось загрузить данные заказа.\nПодробности: " + ex.Message,
                 "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -306,6 +326,10 @@ public partial class OrderEditWindow : Window
 
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
+        if (_loadFailed)
+        {
+            return;
+        }
         // ---- Состав заказа не должен быть пустым ----
         if (_items.Count == 0)
         {
@@ -375,9 +399,8 @@ public partial class OrderEditWindow : Window
                     command.Parameters.AddWithValue("@OrderDate", dpOrderDate.SelectedDate.Value);
                     command.Parameters.AddWithValue("@DeliveryDate", dpDeliveryDate.SelectedDate.Value);
                     command.Parameters.AddWithValue("@PickupPoint", cmbPickupPoint.SelectedValue);
-                    // Заказ привязывается к текущему пользователю (0 — гость, NULL в БД)
-                    command.Parameters.AddWithValue("@UserId",
-                        App.CurrentUserID == 0 ? (object)DBNull.Value : App.CurrentUserID);
+                    // Клиент заказа выбран в форме (0 — без привязки, NULL в БД)
+                    command.Parameters.AddWithValue("@UserId", SelectedUserId());
                     command.Parameters.AddWithValue("@Code", int.Parse(txtCode.Text));
                     command.Parameters.AddWithValue("@Status", cmbStatus.SelectedValue);
                     int newId = (int)command.ExecuteScalar();
@@ -389,11 +412,12 @@ public partial class OrderEditWindow : Window
                     using SqlCommand command = new SqlCommand(@"
                         UPDATE [Order]
                         SET OrderDate = @OrderDate, OrderDeliveryDate = @DeliveryDate,
-                            IDPickupPoint = @PickupPoint, IDStatus = @Status
+                            IDPickupPoint = @PickupPoint, IDUser = @UserId, IDStatus = @Status
                         WHERE IDOrder = @Id;", connection, transaction);
                     command.Parameters.AddWithValue("@OrderDate", dpOrderDate.SelectedDate.Value);
                     command.Parameters.AddWithValue("@DeliveryDate", dpDeliveryDate.SelectedDate.Value);
                     command.Parameters.AddWithValue("@PickupPoint", cmbPickupPoint.SelectedValue);
+                    command.Parameters.AddWithValue("@UserId", SelectedUserId());
                     command.Parameters.AddWithValue("@Status", cmbStatus.SelectedValue);
                     command.Parameters.AddWithValue("@Id", _orderId);
                     command.ExecuteNonQuery();
@@ -460,6 +484,13 @@ public partial class OrderEditWindow : Window
             command.Parameters.AddWithValue("@Id", item.Key);
             command.ExecuteNonQuery();
         }
+    }
+
+    private object SelectedUserId()
+    {
+        return cmbUser.SelectedValue == null || (int)cmbUser.SelectedValue == 0
+            ? (object)DBNull.Value
+            : (int)cmbUser.SelectedValue;
     }
 
     private void ShowError(string message, UIElement field)

@@ -15,6 +15,7 @@ public partial class UserEditWindow : Window
     private const string MsgLoginTaken = "Пользователь с таким логином уже существует";
 
     private readonly int _userId;
+    private bool _loadFailed;
 
     /// <summary>Окно добавления нового пользователя (userId = 0) или редактирования существующего.</summary>
     public UserEditWindow(int userId)
@@ -30,6 +31,15 @@ public partial class UserEditWindow : Window
         {
             Title = "Редактирование пользователя — ООО «МирИгрушек»";
             LoadUser();
+        }
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_loadFailed)
+        {
+            DialogResult = false;
+            Close();
         }
     }
 
@@ -72,9 +82,9 @@ public partial class UserEditWindow : Window
             using SqlDataReader reader = command.ExecuteReader();
             if (!reader.Read())
             {
+                _loadFailed = true;
                 MessageBox.Show("Пользователь не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                Close();
                 return;
             }
             txtSurname.Text = (string)reader["UserSurname"];
@@ -86,6 +96,7 @@ public partial class UserEditWindow : Window
         }
         catch (Exception ex)
         {
+            _loadFailed = true;
             MessageBox.Show("Не удалось загрузить данные пользователя.\nПодробности: " + ex.Message,
                 "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -93,6 +104,10 @@ public partial class UserEditWindow : Window
 
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
+        if (_loadFailed)
+        {
+            return;
+        }
         string surname = txtSurname.Text.Trim();
         string name = txtName.Text.Trim();
         string patronymic = txtPatronymic.Text.Trim();
