@@ -32,7 +32,7 @@
         </Border>
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,6">
             <Button x:Name="btnAdd" Content="Добавить заказ" Width="140" Height="30"
-                    Background="#DEB887" Foreground="White" FontWeight="Bold"
+                    Background="#DEB887" Foreground="Black" FontWeight="Bold"
                     Cursor="Hand" Visibility="Collapsed" Click="BtnAdd_Click"/>
             <Button x:Name="btnDelete" Content="Удалить заказ" Width="130" Height="30"
                     Margin="8,0,0,0" Background="White" Cursor="Hand"
@@ -42,6 +42,12 @@
         </StackPanel>
         <ListView Grid.Row="2" x:Name="listOrders" Margin="8,0,8,8"
                   MouseDoubleClick="ListOrders_MouseDoubleClick">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <Setter Property="Padding" Value="4,3"/>
+                </Style>
+            </ListView.ItemContainerStyle>
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="№" Width="50" DisplayMemberBinding="{Binding IDOrder}"/>
@@ -49,11 +55,29 @@
                                     DisplayMemberBinding="{Binding OrderDate, StringFormat={}{0:dd.MM.yyyy}}"/>
                     <GridViewColumn Header="Дата выдачи" Width="110"
                                     DisplayMemberBinding="{Binding OrderDeliveryDate, StringFormat={}{0:dd.MM.yyyy}}"/>
-                    <GridViewColumn Header="Пункт выдачи" Width="280" DisplayMemberBinding="{Binding Address}"/>
-                    <GridViewColumn Header="Клиент" Width="200" DisplayMemberBinding="{Binding UserFullName}"/>
+                    <GridViewColumn Header="Пункт выдачи" Width="280">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Address}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="Клиент" Width="200">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding UserFullName}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                     <GridViewColumn Header="Код получения" Width="100" DisplayMemberBinding="{Binding OrderCode}"/>
                     <GridViewColumn Header="Статус" Width="110" DisplayMemberBinding="{Binding StatusName}"/>
-                    <GridViewColumn Header="Состав (ID, кол-во)" Width="180" DisplayMemberBinding="{Binding Composition}"/>
+                    <GridViewColumn Header="Состав (ID, кол-во)" Width="190">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Composition}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                 </GridView>
             </ListView.View>
         </ListView>

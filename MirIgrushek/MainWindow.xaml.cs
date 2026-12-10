@@ -82,9 +82,8 @@ public partial class MainWindow : Window
             // 2. Капча показана — вход только с собранным пазлом
             if (captchaPanel.Visibility == Visibility.Visible && !_captchaSolved)
             {
-                MessageBox.Show("Соберите контрольный пазл, чтобы продолжить.",
+                MessageBox.Show("Соберите контрольный пазл и нажмите «Проверить», чтобы продолжить.",
                     "Контрольная проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
-                RegisterFailure(login, userId);
                 return;
             }
             // 3. Проверка логина и пароля
@@ -136,18 +135,37 @@ public partial class MainWindow : Window
         _failedAttempts[login] = count;
         if (count >= 3 && userId > 0)
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand block = new SqlCommand(
-                "UPDATE [User] SET IsBlocked = 1 WHERE IDUser = @Id;", connection);
-            block.Parameters.AddWithValue("@Id", userId);
-            connection.Open();
-            block.ExecuteNonQuery();
+            try
+            {
+                using SqlConnection connection = DbContext.CreateConnection();
+                using SqlCommand block = new SqlCommand(
+                    "UPDATE [User] SET IsBlocked = 1 WHERE IDUser = @Id;", connection);
+                block.Parameters.AddWithValue("@Id", userId);
+                connection.Open();
+                block.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось сохранить блокировку в базе данных.\nПодробности: " + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             MessageBox.Show(MsgBlocked, "Ошибка авторизации",
                 MessageBoxButton.OK, MessageBoxImage.Error);
+            captchaPanel.Visibility = Visibility.Collapsed;
+            Height = 500;
         }
         else
         {
             ShowCaptcha();
+        }
+    }
+
+    /// <summary>Смена логина сбрасывает решённую капчу: пазл нужно собрать заново.</summary>
+    private void TxtLogin_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (captchaPanel != null && captchaPanel.Visibility == Visibility.Visible && _cells.Count > 0)
+        {
+            ShufflePuzzle();
         }
     }
 
@@ -164,11 +182,16 @@ public partial class MainWindow : Window
         CatalogWindow catalog = new CatalogWindow();
         catalog.Closed += (s, args) =>
         {
-            // Выход из учётной записи: сброс пользователя и возврат к окну входа
+            // Выход из учётной записи: сброс пользователя, капчи и возврат к окну входа
             App.CurrentUserFullName = "";
             App.CurrentRole = "";
             App.CurrentUserID = 0;
             txtPassword.Clear();
+            captchaPanel.Visibility = Visibility.Collapsed;
+            _captchaSolved = false;
+            Height = 500;
+            Top = (SystemParameters.WorkArea.Height - Height) / 2;
+            Left = (SystemParameters.WorkArea.Width - Width) / 2;
             Show();
             Activate();
         };
@@ -187,8 +210,8 @@ public partial class MainWindow : Window
             CutPuzzle();
         }
         captchaPanel.Visibility = Visibility.Visible;
-        // Окно вырастает под панель — возвращаем в центр экрана
-        Height = 820;
+        // Окно вырастает под панель, но не выходит за пределы рабочей области экрана
+        Height = Math.Min(760, SystemParameters.WorkArea.Height - 40);
         Top = (SystemParameters.WorkArea.Height - Height) / 2;
         Left = (SystemParameters.WorkArea.Width - Width) / 2;
         ShufflePuzzle();
@@ -201,7 +224,9 @@ public partial class MainWindow : Window
         BitmapImage source = new BitmapImage();
         source.BeginInit();
         source.CacheOption = BitmapCacheOption.OnLoad;
-        source.UriSource = new Uri(path, UriKind.Absolute);
+        source.UriSource = File.Exists(path)
+            ? new Uri(path, UriKind.Absolute)
+            : new Uri("pack://application:,,,/Resources/icon.png", UriKind.Absolute);
         source.EndInit();
         int w = source.PixelWidth / GridSize;
         int h = source.PixelHeight / GridSize;

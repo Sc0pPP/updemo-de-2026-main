@@ -62,12 +62,9 @@ public partial class OrdersWindow : Window
         // Клиент видит только свои заказы; менеджер и администратор — все
         if (App.IsClient)
         {
-            sql += "\nWHERE o.IDUser = @UserId;";
+            sql += "\nWHERE o.IDUser = @UserId";
         }
-        else
-        {
-            sql += ";";
-        }
+        sql += "\nORDER BY o.IDOrder;";
         try
         {
             DataTable orders = new DataTable();

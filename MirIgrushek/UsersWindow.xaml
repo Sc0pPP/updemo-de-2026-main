@@ -4,7 +4,7 @@
         Title="Управление пользователями — ООО «МирИгрушек»" Icon="pack://application:,,,/MirIgrushek;component/Resources/icon.ico"
         Height="480" Width="780" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        FontFamily="Arial" Background="White">
+        FontFamily="Arial" Background="White" Loaded="Window_Loaded">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -12,7 +12,7 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
             <Button x:Name="btnAddUser" Content="Добавить" Width="110" Height="30"
-                    Background="#DEB887" Foreground="White" FontWeight="Bold"
+                    Background="#DEB887" Foreground="Black" FontWeight="Bold"
                     Cursor="Hand" Click="BtnAddUser_Click"/>
             <Button x:Name="btnEditUser" Content="Изменить" Width="110" Height="30"
                     Margin="8,0,0,0" Background="#F5DEB3" Cursor="Hand"
