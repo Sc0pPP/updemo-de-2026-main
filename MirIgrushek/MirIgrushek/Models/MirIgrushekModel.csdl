@@ -58,7 +58,7 @@
     <Key><PropertyRef Name="ProductID"/></Key>
     <Property Name="ProductID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity"/>
     <Property Name="ProductName" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false"/>
-    <Property Name="ProductDescription" Type="String" MaxLength="max" FixedLength="false" Unicode="true" Nullable="true"/>
+    <Property Name="ProductDescription" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" Nullable="true"/>
     <Property Name="ProductPhoto" Type="String" MaxLength="255" FixedLength="false" Unicode="true" Nullable="true"/>
     <Property Name="ProductPrice" Type="Decimal" Precision="10" Scale="2" Nullable="false"/>
     <Property Name="CurrentDiscount" Type="Byte" Nullable="false"/>
