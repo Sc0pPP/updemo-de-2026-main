@@ -60,7 +60,7 @@
     <Property Name="ProductName" Type="nvarchar" MaxLength="250" Nullable="false"/>
     <Property Name="ProductDescription" Type="nvarchar(max)" Nullable="true"/>
     <Property Name="ProductPhoto" Type="nvarchar" MaxLength="255" Nullable="true"/>
-    <Property Name="ProductPrice" Type="decimal(10,2)" Precision="10" Scale="2" Nullable="false"/>
+    <Property Name="ProductPrice" Type="decimal" Precision="10" Scale="2" Nullable="false"/>
     <Property Name="CurrentDiscount" Type="tinyint" Nullable="false"/>
     <Property Name="QuantityInStock" Type="int" Nullable="false"/>
     <Property Name="IDUnit" Type="int" Nullable="false"/>
