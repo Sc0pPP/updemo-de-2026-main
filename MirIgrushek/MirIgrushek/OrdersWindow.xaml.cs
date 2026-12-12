@@ -1,6 +1,7 @@
 using MirIgrushek.Core;
-using System.Data;
-using System.Data.SqlClient;
+using DbContext = MirIgrushek.Core.DbContext;
+using MirIgrushek.Models;
+using System.Data.Entity;
 using System.Windows;
 using System.Windows.Input;
 
@@ -9,6 +10,7 @@ namespace MirIgrushek;
 /// <summary>
 /// Окно списка заказов: менеджер просматривает, администратор
 /// дополнительно добавляет, редактирует и удаляет заказы.
+/// Данные — сущности Order с составом OrderProduct.
 /// </summary>
 public partial class OrdersWindow : Window
 {
@@ -42,40 +44,20 @@ public partial class OrdersWindow : Window
         LoadOrders();
     }
 
-    /// <summary>Загружает заказы с пунктами выдачи, клиентами, статусами и составом.</summary>
+    /// <summary>Загружает заказы (сущности Order) с клиентами, пунктами выдачи, статусами и составом.</summary>
     private void LoadOrders()
     {
-        string sql = @"
-            SELECT o.IDOrder, o.OrderDate, o.OrderDeliveryDate, p.Address,
-                   ISNULL(u.UserSurname + ' ' + u.UserName +
-                          ISNULL(' ' + u.UserPatronymic, ''), '') AS UserFullName,
-                   o.OrderCode, s.StatusName,
-                   STUFF((SELECT ', ' + CAST(op.IDProduct AS varchar(10)) + ', '
-                                 + CAST(op.ProductCount AS varchar(10))
-                          FROM OrderProduct op
-                          WHERE op.IDOrder = o.IDOrder
-                          FOR XML PATH('')), 1, 2, '') AS Composition
-            FROM [Order] o
-            INNER JOIN PickupPoint p ON p.IDPickupPoint = o.IDPickupPoint
-            INNER JOIN OrderStatus s ON s.IDStatus = o.IDStatus
-            LEFT JOIN [User] u ON u.IDUser = o.IDUser";
-        // Клиент видит только свои заказы; менеджер и администратор — все
-        if (App.IsClient)
-        {
-            sql += "\nWHERE o.IDUser = @UserId";
-        }
-        sql += "\nORDER BY o.IDOrder;";
         try
         {
-            DataTable orders = new DataTable();
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlDataAdapter adapter = new SqlDataAdapter(sql, connection);
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            IQueryable<Order> query = db.Orders
+                .Include("User").Include("PickupPoint").Include("OrderStatus").Include("OrderProducts");
+            // Клиент видит только свои заказы; менеджер и администратор — все
             if (App.IsClient)
             {
-                adapter.SelectCommand.Parameters.AddWithValue("@UserId", App.CurrentUserID);
+                query = query.Where(o => o.IDUser == App.CurrentUserID);
             }
-            adapter.Fill(orders);
-            listOrders.ItemsSource = orders.DefaultView;
+            listOrders.ItemsSource = query.OrderBy(o => o.IDOrder).ToList();
         }
         catch (Exception ex)
         {
@@ -101,12 +83,11 @@ public partial class OrdersWindow : Window
 
     private void ListOrders_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (!App.IsAdmin || listOrders.SelectedItem is not DataRowView selected)
+        if (!App.IsAdmin || listOrders.SelectedItem is not Order selected)
         {
             return;
         }
-        int orderId = Convert.ToInt32(selected["IDOrder"]);
-        OrderEditWindow editWindow = new OrderEditWindow(orderId);
+        OrderEditWindow editWindow = new OrderEditWindow(selected.IDOrder);
         if (editWindow.ShowDialog() == true)
         {
             LoadOrders();
@@ -115,13 +96,13 @@ public partial class OrdersWindow : Window
 
     private void BtnDelete_Click(object sender, RoutedEventArgs e)
     {
-        if (listOrders.SelectedItem is not DataRowView selected)
+        if (listOrders.SelectedItem is not Order selected)
         {
             MessageBox.Show("Выберите заказ в списке, который необходимо удалить.",
                 "Удаление заказа", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        int orderId = Convert.ToInt32(selected["IDOrder"]);
+        int orderId = selected.IDOrder;
         MessageBoxResult answer = MessageBox.Show(
             "Вы собираетесь безвозвратно удалить заказ №" + orderId + ".\n" +
             "Это действие нельзя отменить. Продолжить?",
@@ -132,28 +113,19 @@ public partial class OrdersWindow : Window
         }
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            connection.Open();
-            using SqlTransaction transaction = connection.BeginTransaction();
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            using System.Data.Entity.DbContextTransaction transaction = db.Database.BeginTransaction();
             try
             {
                 // Возвращаем товары из состава заказа на склад
-                using SqlCommand restore = new SqlCommand(
+                db.Database.ExecuteSqlCommand(
                     "UPDATE p SET p.QuantityInStock = p.QuantityInStock + op.ProductCount " +
-                    "FROM Product p " +
-                    "INNER JOIN OrderProduct op ON op.IDProduct = p.ProductID " +
-                    "WHERE op.IDOrder = @Id;", connection, transaction);
-                restore.Parameters.AddWithValue("@Id", orderId);
-                restore.ExecuteNonQuery();
+                    "FROM Product p INNER JOIN OrderProduct op ON op.IDProduct = p.ProductID " +
+                    "WHERE op.IDOrder = @p0;", orderId);
                 // Сначала удаляем состав заказа, затем сам заказ — одной транзакцией
-                using SqlCommand clear = new SqlCommand(
-                    "DELETE FROM OrderProduct WHERE IDOrder = @Id;", connection, transaction);
-                clear.Parameters.AddWithValue("@Id", orderId);
-                clear.ExecuteNonQuery();
-                using SqlCommand delete = new SqlCommand(
-                    "DELETE FROM [Order] WHERE IDOrder = @Id;", connection, transaction);
-                delete.Parameters.AddWithValue("@Id", orderId);
-                delete.ExecuteNonQuery();
+                db.OrderProducts.RemoveRange(db.OrderProducts.Where(op => op.IDOrder == orderId));
+                db.Orders.Remove(db.Orders.Find(orderId));
+                db.SaveChanges();
                 transaction.Commit();
             }
             catch

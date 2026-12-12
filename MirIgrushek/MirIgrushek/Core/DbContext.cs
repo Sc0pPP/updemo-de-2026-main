@@ -1,17 +1,37 @@
+using System.Data.Entity.Core.EntityClient;
 using System.Data.SqlClient;
 
 namespace MirIgrushek.Core;
 
 /// <summary>
-/// Точка входа приложения к базе данных (ADO.NET, без EF и без NuGet).
-/// Хранит строку подключения и выдаёт готовое соединение; все окна
-/// получают SqlConnection только через <see cref="CreateConnection"/>.
+/// Точка входа приложения к базе данных. Хранит строку подключения к SQL Server
+/// и выдаёт готовое соединение; все окна получают SqlConnection только через
+/// <see cref="CreateConnection"/>. Контекст Entity Data Model (Models) создаётся
+/// через <see cref="EntityConnectionString"/>.
 /// </summary>
 public static class DbContext
 {
     /// <summary>Строка подключения к SQL Server (локальный экземпляр по умолчанию).</summary>
     public const string ConnectionString =
         @"Data Source=(local);Initial Catalog=MirIgrushekDB;Integrated Security=True";
+
+    /// <summary>
+    /// Строка подключения EntityClient: метаданные EDM (res://*) + провайдер SQL Server
+    /// + строка подключения из <see cref="ConnectionString"/>.
+    /// </summary>
+    public static string EntityConnectionString
+    {
+        get
+        {
+            var builder = new EntityConnectionStringBuilder
+            {
+                Metadata = "res://*/Models.MirIgrushekModel.csdl|res://*/Models.MirIgrushekModel.ssdl|res://*/Models.MirIgrushekModel.msl",
+                Provider = "System.Data.SqlClient",
+                ProviderConnectionString = ConnectionString
+            };
+            return builder.ConnectionString;
+        }
+    }
 
     /// <summary>Создаёт новое соединение с базой данных. Вызывающий код
     /// обязан использовать using — соединение закроется само.</summary>

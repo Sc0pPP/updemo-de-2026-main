@@ -1,13 +1,13 @@
 using MirIgrushek.Core;
-using System.Data;
-using System.Data.SqlClient;
+using DbContext = MirIgrushek.Core.DbContext;
+using MirIgrushek.Models;
 using System.Windows;
 
 namespace MirIgrushek;
 
 /// <summary>
 /// Окно добавления нового пользователя (userId = 0) или редактирования
-/// существующего. Логин проверяется на уникальность.
+/// существующего. Логин проверяется на уникальность. Данные — сущность User.
 /// </summary>
 public partial class UserEditWindow : Window
 {
@@ -43,17 +43,13 @@ public partial class UserEditWindow : Window
         }
     }
 
-    /// <summary>Список ролей из справочника Role.</summary>
+    /// <summary>Список ролей (сущности Role) из справочника.</summary>
     private void FillRoles()
     {
         try
         {
-            DataTable roles = new DataTable();
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlDataAdapter adapter = new SqlDataAdapter(
-                "SELECT IDRole, RoleName FROM Role ORDER BY IDRole;", connection);
-            adapter.Fill(roles);
-            cmbRole.ItemsSource = roles.DefaultView;
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            cmbRole.ItemsSource = db.Roles.OrderBy(r => r.IDRole).ToList();
             cmbRole.DisplayMemberPath = "RoleName";
             cmbRole.SelectedValuePath = "IDRole";
             if (cmbRole.Items.Count > 0)
@@ -68,31 +64,26 @@ public partial class UserEditWindow : Window
         }
     }
 
-    /// <summary>Подгружает данные редактируемого пользователя в поля формы.</summary>
+    /// <summary>Подгружает данные редактируемого пользователя (сущность User) в поля формы.</summary>
     private void LoadUser()
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand command = new SqlCommand(
-                "SELECT IDRole, UserSurname, UserName, UserPatronymic, Login, [Password] " +
-                "FROM [User] WHERE IDUser = @Id;", connection);
-            command.Parameters.AddWithValue("@Id", _userId);
-            connection.Open();
-            using SqlDataReader reader = command.ExecuteReader();
-            if (!reader.Read())
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            User user = db.Users.Find(_userId);
+            if (user == null)
             {
                 _loadFailed = true;
                 MessageBox.Show("Пользователь не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
-            txtSurname.Text = (string)reader["UserSurname"];
-            txtName.Text = (string)reader["UserName"];
-            txtPatronymic.Text = reader["UserPatronymic"] as string ?? "";
-            txtLogin.Text = (string)reader["Login"];
-            txtPassword.Text = (string)reader["Password"];
-            cmbRole.SelectedValue = reader["IDRole"];
+            txtSurname.Text = user.UserSurname;
+            txtName.Text = user.UserName;
+            txtPatronymic.Text = user.UserPatronymic ?? "";
+            txtLogin.Text = user.Login;
+            txtPassword.Text = user.Password;
+            cmbRole.SelectedValue = user.IDRole;
         }
         catch (Exception ex)
         {
@@ -135,39 +126,29 @@ public partial class UserEditWindow : Window
         }
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            connection.Open();
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
             // Логин должен быть уникальным (при редактировании — кроме самого пользователя)
-            using (SqlCommand check = new SqlCommand(
-                "SELECT COUNT(*) FROM [User] WHERE Login = @Login AND IDUser <> @Id;", connection))
+            if (db.Users.Any(u => u.Login == login && u.IDUser != _userId))
             {
-                check.Parameters.AddWithValue("@Login", login);
-                check.Parameters.AddWithValue("@Id", _userId);
-                if ((int)check.ExecuteScalar() > 0)
-                {
-                    ShowError(MsgLoginTaken, txtLogin);
-                    return;
-                }
+                ShowError(MsgLoginTaken, txtLogin);
+                return;
             }
+            User user;
             if (_userId == 0)
             {
-                using SqlCommand command = new SqlCommand(@"
-                    INSERT INTO [User] (IDRole, UserSurname, UserName, UserPatronymic, Login, [Password])
-                    VALUES (@Role, @Surname, @Name, @Patronymic, @Login, @Password);
-                    SELECT CAST(SCOPE_IDENTITY() AS INT);", connection);
-                FillParameters(command, surname, name, patronymic, login, password);
-                command.ExecuteScalar();
+                user = db.Users.Add(new User());
             }
             else
             {
-                using SqlCommand command = new SqlCommand(@"
-                    UPDATE [User] SET IDRole = @Role, UserSurname = @Surname, UserName = @Name,
-                        UserPatronymic = @Patronymic, Login = @Login, [Password] = @Password
-                    WHERE IDUser = @Id;", connection);
-                FillParameters(command, surname, name, patronymic, login, password);
-                command.Parameters.AddWithValue("@Id", _userId);
-                command.ExecuteNonQuery();
+                user = db.Users.Find(_userId);
             }
+            user.IDRole = (int)cmbRole.SelectedValue;
+            user.UserSurname = surname;
+            user.UserName = name;
+            user.UserPatronymic = string.IsNullOrWhiteSpace(patronymic) ? null : patronymic;
+            user.Login = login;
+            user.Password = password;
+            db.SaveChanges();
             MessageBox.Show("Данные пользователя успешно сохранены в базе данных.",
                 "Сохранение", MessageBoxButton.OK, MessageBoxImage.Information);
             DialogResult = true;
@@ -177,18 +158,6 @@ public partial class UserEditWindow : Window
             MessageBox.Show("Не удалось сохранить пользователя.\nПодробности: " + ex.Message,
                 "Ошибка сохранения", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    private void FillParameters(SqlCommand command, string surname, string name,
-        string patronymic, string login, string password)
-    {
-        command.Parameters.AddWithValue("@Role", cmbRole.SelectedValue);
-        command.Parameters.AddWithValue("@Surname", surname);
-        command.Parameters.AddWithValue("@Name", name);
-        command.Parameters.AddWithValue("@Patronymic",
-            string.IsNullOrWhiteSpace(patronymic) ? (object)DBNull.Value : patronymic);
-        command.Parameters.AddWithValue("@Login", login);
-        command.Parameters.AddWithValue("@Password", password);
     }
 
     private void ShowError(string message, System.Windows.UIElement field)

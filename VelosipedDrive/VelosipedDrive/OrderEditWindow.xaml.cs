@@ -1,6 +1,7 @@
 using VelosipedDrive.Core;
-using System.Data;
-using System.Data.SqlClient;
+using DbContext = VelosipedDrive.Core.DbContext;
+using VelosipedDrive.Models;
+using System.Data.Entity;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -11,12 +12,13 @@ namespace VelosipedDrive;
 /// существующего. Состав собирается кнопками из списка товаров —
 /// несколько позиций с изменением количества («корзина»).
 /// Оформить заказ могут клиент и администратор, редактировать — только администратор.
+/// Данные — сущности Order, OrderProduct, Product, User, OrderStatus, PickupPoint.
 /// </summary>
 public partial class OrderEditWindow : Window
 {
     private readonly int _orderId;
-    private readonly List<OrderLine> _items = new List<OrderLine>();
-    private readonly List<ProductOption> _products = new List<ProductOption>();
+    private readonly List<OrderProduct> _items = new List<OrderProduct>();
+    private readonly List<Product> _products = new List<Product>();
     private readonly Dictionary<int, int> _oldItems = new Dictionary<int, int>();
     private bool _loadFailed;
 
@@ -60,54 +62,13 @@ public partial class OrderEditWindow : Window
         }
     }
 
-    /// <summary>Товар в выпадающем списке: ID, название, цена со скидкой и остаток.</summary>
-    private class ProductOption
-    {
-        public int ID;
-        public string Name = "";
-        public decimal Price;
-        public int Discount;
-        public int Stock;
-
-        public decimal FinalPrice => Math.Round(Price * (100m - Discount) / 100m, 2);
-
-        public override string ToString() =>
-            ID + " · " + Name + " — " + FinalPrice.ToString("0.00") + " ₽ (остаток " + Stock + ")";
-    }
-
-    /// <summary>Позиция состава заказа (корзины): товар, цена и количество.</summary>
-    private class OrderLine
-    {
-        public int ID;
-        public string Name = "";
-        public decimal Price;
-        public int Count;
-
-        public string Display => ID + " · " + Name + " — " + Price.ToString("0.00") + " ₽/шт";
-    }
-
-    /// <summary>Список товаров для выпадающего списка с ценой со скидкой и остатком.</summary>
+    /// <summary>Список товаров (сущности Product) для выпадающего списка с ценой и остатком.</summary>
     private void FillProducts()
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand command = new SqlCommand(
-                "SELECT ProductID, ProductName, ProductPrice, CurrentDiscount, QuantityInStock " +
-                "FROM Product ORDER BY ProductID;", connection);
-            connection.Open();
-            using SqlDataReader reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                _products.Add(new ProductOption
-                {
-                    ID = (int)reader["ProductID"],
-                    Name = (string)reader["ProductName"],
-                    Price = (decimal)reader["ProductPrice"],
-                    Discount = Convert.ToInt32(reader["CurrentDiscount"]),
-                    Stock = (int)reader["QuantityInStock"]
-                });
-            }
+            using VelosipedDriveDBEntities db = new VelosipedDriveDBEntities(DbContext.EntityConnectionString);
+            _products.AddRange(db.Products.OrderBy(p => p.ProductID).ToList());
             cmbProduct.ItemsSource = _products;
             if (_products.Count > 0)
             {
@@ -121,25 +82,23 @@ public partial class OrderEditWindow : Window
         }
     }
 
+    /// <summary>Справочники заказа: статусы, пункты выдачи, пользователи (сущности модели).</summary>
     private void FillLookups()
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlDataAdapter adapter = new SqlDataAdapter(
-                "SELECT IDStatus, StatusName FROM OrderStatus ORDER BY IDStatus; " +
-                "SELECT IDPickupPoint, Address FROM PickupPoint ORDER BY IDPickupPoint; " +
-                "SELECT IDUser, FullName FROM (" +
-                "    SELECT 0 AS IDUser, N'— Не указан —' AS FullName, 0 AS SortId " +
-                "    UNION ALL " +
-                "    SELECT IDUser, UserSurname + ' ' + UserName + " +
-                "           ISNULL(' ' + UserPatronymic, ''), IDUser AS SortId FROM [User]" +
-                ") t ORDER BY SortId;", connection);
-            DataSet data = new DataSet();
-            adapter.Fill(data);
-            cmbStatus.ItemsSource = data.Tables[0].DefaultView;
-            cmbPickupPoint.ItemsSource = data.Tables[1].DefaultView;
-            cmbUser.ItemsSource = data.Tables[2].DefaultView;
+            using VelosipedDriveDBEntities db = new VelosipedDriveDBEntities(DbContext.EntityConnectionString);
+            cmbStatus.ItemsSource = db.OrderStatuses.OrderBy(s => s.IDStatus).ToList();
+            cmbStatus.DisplayMemberPath = "StatusName";
+            cmbStatus.SelectedValuePath = "IDStatus";
+            cmbPickupPoint.ItemsSource = db.PickupPoints.OrderBy(p => p.IDPickupPoint).ToList();
+            cmbPickupPoint.DisplayMemberPath = "Address";
+            cmbPickupPoint.SelectedValuePath = "IDPickupPoint";
+            List<User> users = new List<User> { new User { IDUser = 0, UserSurname = "— Не указан —" } };
+            users.AddRange(db.Users.OrderBy(u => u.IDUser).ToList());
+            cmbUser.ItemsSource = users;
+            cmbUser.DisplayMemberPath = "FullName";
+            cmbUser.SelectedValuePath = "IDUser";
         }
         catch (Exception ex)
         {
@@ -152,19 +111,19 @@ public partial class OrderEditWindow : Window
     /// (при редактировании он возвращается на склад при сохранении).</summary>
     private int CapFor(int productId)
     {
-        ProductOption product = _products.Find(p => p.ID == productId);
+        Product product = _products.Find(p => p.ProductID == productId);
         if (product == null)
         {
             return 0;
         }
         int oldCount = _oldItems.TryGetValue(productId, out int count) ? count : 0;
-        return product.Stock + oldCount;
+        return product.QuantityInStock + oldCount;
     }
 
     /// <summary>Добавляет выбранный товар в состав (корзину) с контролем остатка.</summary>
     private void BtnAddItem_Click(object sender, RoutedEventArgs e)
     {
-        if (cmbProduct.SelectedItem is not ProductOption product)
+        if (cmbProduct.SelectedItem is not Product product)
         {
             ShowError("Выберите товар из выпадающего списка.", cmbProduct);
             return;
@@ -174,9 +133,9 @@ public partial class OrderEditWindow : Window
             ShowError("Количество должно быть целым положительным числом.", txtCount);
             return;
         }
-        int cap = CapFor(product.ID);
-        OrderLine existing = _items.Find(line => line.ID == product.ID);
-        int already = existing == null ? 0 : existing.Count;
+        int cap = CapFor(product.ProductID);
+        OrderProduct existing = _items.Find(line => line.IDProduct == product.ProductID);
+        int already = existing == null ? 0 : existing.ProductCount;
         if (already + count > cap)
         {
             ShowError("Товара недостаточно на складе: доступно " + cap +
@@ -186,12 +145,16 @@ public partial class OrderEditWindow : Window
         }
         if (existing == null)
         {
-            _items.Add(new OrderLine { ID = product.ID, Name = product.Name,
-                Price = product.FinalPrice, Count = count });
+            _items.Add(new OrderProduct
+            {
+                IDProduct = product.ProductID,
+                Product = product,
+                ProductCount = count
+            });
         }
         else
         {
-            existing.Count += count;
+            existing.ProductCount += count;
         }
         txtCount.Text = "1";
         RefreshItems();
@@ -199,12 +162,12 @@ public partial class OrderEditWindow : Window
 
     private void BtnMinus_Click(object sender, RoutedEventArgs e)
     {
-        if (((Button)sender).Tag is not OrderLine line)
+        if (((Button)sender).Tag is not OrderProduct line)
         {
             return;
         }
-        line.Count--;
-        if (line.Count <= 0)
+        line.ProductCount--;
+        if (line.ProductCount <= 0)
         {
             _items.Remove(line);
         }
@@ -213,22 +176,22 @@ public partial class OrderEditWindow : Window
 
     private void BtnPlus_Click(object sender, RoutedEventArgs e)
     {
-        if (((Button)sender).Tag is not OrderLine line)
+        if (((Button)sender).Tag is not OrderProduct line)
         {
             return;
         }
-        if (line.Count >= CapFor(line.ID))
+        if (line.ProductCount >= CapFor(line.IDProduct))
         {
-            ShowError("Больше товара на складе нет: максимум " + CapFor(line.ID) + " шт.", cmbProduct);
+            ShowError("Больше товара на складе нет: максимум " + CapFor(line.IDProduct) + " шт.", cmbProduct);
             return;
         }
-        line.Count++;
+        line.ProductCount++;
         RefreshItems();
     }
 
     private void BtnRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (((Button)sender).Tag is OrderLine line)
+        if (((Button)sender).Tag is OrderProduct line)
         {
             _items.Remove(line);
             RefreshItems();
@@ -240,63 +203,43 @@ public partial class OrderEditWindow : Window
     {
         listItems.ItemsSource = null;
         listItems.ItemsSource = _items;
-        decimal total = _items.Sum(line => line.Price * line.Count);
+        decimal total = _items.Sum(line => line.Price * line.ProductCount);
         txtTotal.Text = total.ToString("0.00") + " ₽";
     }
 
-    /// <summary>Подгружает выбранный заказ и заполняет состав (корзину) его позициями.</summary>
+    /// <summary>Подгружает выбранный заказ (сущность Order) и заполняет состав его позициями.</summary>
     private void LoadOrder()
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand command = new SqlCommand(@"
-                SELECT o.IDOrder, o.OrderCode, o.OrderDate, o.OrderDeliveryDate,
-                       o.IDStatus, o.IDPickupPoint, o.IDUser,
-                       op.IDProduct, p.ProductName, op.ProductCount, p.ProductPrice,
-                       p.CurrentDiscount, p.QuantityInStock
-                FROM [Order] o
-                LEFT JOIN OrderProduct op ON op.IDOrder = o.IDOrder
-                LEFT JOIN Product p ON p.ProductID = op.IDProduct
-                WHERE o.IDOrder = @Id;", connection);
-            command.Parameters.AddWithValue("@Id", _orderId);
-            connection.Open();
-            using SqlDataReader reader = command.ExecuteReader();
-            bool headerRead = false;
-            while (reader.Read())
-            {
-                if (!headerRead)
-                {
-                    headerRead = true;
-                    txtId.Text = reader["IDOrder"].ToString();
-                    txtCode.Text = reader["OrderCode"].ToString();
-                    cmbStatus.SelectedValue = reader["IDStatus"];
-                    cmbPickupPoint.SelectedValue = reader["IDPickupPoint"];
-                    cmbUser.SelectedValue = reader["IDUser"] == DBNull.Value ? 0 : (int)reader["IDUser"];
-                    dpOrderDate.SelectedDate = Convert.ToDateTime(reader["OrderDate"]);
-                    dpDeliveryDate.SelectedDate = Convert.ToDateTime(reader["OrderDeliveryDate"]);
-                }
-                if (reader["IDProduct"] == DBNull.Value)
-                {
-                    continue; // заказ без состава
-                }
-                int id = (int)reader["IDProduct"];
-                int count = (int)reader["ProductCount"];
-                _oldItems[id] = count;
-                _items.Add(new OrderLine
-                {
-                    ID = id,
-                    Name = (string)reader["ProductName"],
-                    Price = Math.Round((decimal)reader["ProductPrice"] *
-                        (100m - Convert.ToInt32(reader["CurrentDiscount"])) / 100m, 2),
-                    Count = count
-                });
-            }
-            if (!headerRead)
+            using VelosipedDriveDBEntities db = new VelosipedDriveDBEntities(DbContext.EntityConnectionString);
+            Order order = db.Orders
+                .Include("OrderProducts")
+                .Include("OrderProducts.Product")
+                .FirstOrDefault(o => o.IDOrder == _orderId);
+            if (order == null)
             {
                 _loadFailed = true;
                 MessageBox.Show("Заказ не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+            txtId.Text = order.IDOrder.ToString();
+            txtCode.Text = order.OrderCode.ToString();
+            cmbStatus.SelectedValue = order.IDStatus;
+            cmbPickupPoint.SelectedValue = order.IDPickupPoint;
+            cmbUser.SelectedValue = order.IDUser ?? 0;
+            dpOrderDate.SelectedDate = order.OrderDate;
+            dpDeliveryDate.SelectedDate = order.OrderDeliveryDate;
+            foreach (OrderProduct line in order.OrderProducts)
+            {
+                _oldItems[line.IDProduct] = line.ProductCount;
+                _items.Add(new OrderProduct
+                {
+                    IDProduct = line.IDProduct,
+                    Product = line.Product,
+                    ProductCount = line.ProductCount
+                });
             }
         }
         catch (Exception ex)
@@ -312,11 +255,8 @@ public partial class OrderEditWindow : Window
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand command = new SqlCommand(
-                "SELECT ISNULL(MAX(OrderCode), 900) + 1 FROM [Order];", connection);
-            connection.Open();
-            return (int)command.ExecuteScalar();
+            using VelosipedDriveDBEntities db = new VelosipedDriveDBEntities(DbContext.EntityConnectionString);
+            return db.Orders.Select(o => (int?)o.OrderCode).Max() + 1 ?? 901;
         }
         catch (Exception)
         {
@@ -357,85 +297,61 @@ public partial class OrderEditWindow : Window
             ShowError("Дата выдачи не может быть раньше даты заказа. Исправьте даты.", dpDeliveryDate);
             return;
         }
-        // ---- Код для получения должен быть уникальным ----
+        int code = int.Parse(txtCode.Text);
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand command = new SqlCommand(
-                "SELECT COUNT(*) FROM [Order] WHERE OrderCode = @Code AND IDOrder <> @Id;", connection);
-            command.Parameters.AddWithValue("@Code", int.Parse(txtCode.Text));
-            command.Parameters.AddWithValue("@Id", _orderId);
-            connection.Open();
-            if ((int)command.ExecuteScalar() > 0)
+            using VelosipedDriveDBEntities db = new VelosipedDriveDBEntities(DbContext.EntityConnectionString);
+            // ---- Код для получения должен быть уникальным ----
+            if (db.Orders.Any(o => o.OrderCode == code && o.IDOrder != _orderId))
             {
                 ShowError("Код для получения «" + txtCode.Text +
                     "» уже используется другим заказом. Укажите другой код.", txtCode);
                 return;
             }
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show("Не удалось проверить код заказа.\nПодробности: " + ex.Message,
-                "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
-        }
-        // ---- Сохранение заказа и его состава одной транзакцией ----
-        try
-        {
-            using SqlConnection connection = DbContext.CreateConnection();
-            connection.Open();
-            using SqlTransaction transaction = connection.BeginTransaction();
+            // ---- Сохранение заказа и его состава одной транзакцией ----
+            using System.Data.Entity.DbContextTransaction transaction = db.Database.BeginTransaction();
             try
             {
-                List<KeyValuePair<int, int>> pairs = _items
-                    .Select(line => new KeyValuePair<int, int>(line.ID, line.Count)).ToList();
+                Order order;
                 if (_orderId == 0)
                 {
-                    using SqlCommand command = new SqlCommand(@"
-                        INSERT INTO [Order] (OrderDate, OrderDeliveryDate, IDPickupPoint,
-                                             IDUser, OrderCode, IDStatus)
-                        VALUES (@OrderDate, @DeliveryDate, @PickupPoint, @UserId, @Code, @Status);
-                        SELECT CAST(SCOPE_IDENTITY() AS INT);", connection, transaction);
-                    command.Parameters.AddWithValue("@OrderDate", dpOrderDate.SelectedDate.Value);
-                    command.Parameters.AddWithValue("@DeliveryDate", dpDeliveryDate.SelectedDate.Value);
-                    command.Parameters.AddWithValue("@PickupPoint", cmbPickupPoint.SelectedValue);
-                    // Клиент заказа выбран в форме (0 — без привязки, NULL в БД)
-                    command.Parameters.AddWithValue("@UserId", SelectedUserId());
-                    command.Parameters.AddWithValue("@Code", int.Parse(txtCode.Text));
-                    command.Parameters.AddWithValue("@Status", cmbStatus.SelectedValue);
-                    int newId = (int)command.ExecuteScalar();
-                    SaveItems(connection, transaction, newId, pairs);
-                    ApplyStockDelta(connection, transaction, pairs, -1); // списываем товар со склада
+                    order = db.Orders.Add(new Order());
                 }
                 else
                 {
-                    using SqlCommand command = new SqlCommand(@"
-                        UPDATE [Order]
-                        SET OrderDate = @OrderDate, OrderDeliveryDate = @DeliveryDate,
-                            IDPickupPoint = @PickupPoint, IDUser = @UserId, IDStatus = @Status
-                        WHERE IDOrder = @Id;", connection, transaction);
-                    command.Parameters.AddWithValue("@OrderDate", dpOrderDate.SelectedDate.Value);
-                    command.Parameters.AddWithValue("@DeliveryDate", dpDeliveryDate.SelectedDate.Value);
-                    command.Parameters.AddWithValue("@PickupPoint", cmbPickupPoint.SelectedValue);
-                    command.Parameters.AddWithValue("@UserId", SelectedUserId());
-                    command.Parameters.AddWithValue("@Status", cmbStatus.SelectedValue);
-                    command.Parameters.AddWithValue("@Id", _orderId);
-                    command.ExecuteNonQuery();
-                    // Возвращаем старый состав на склад, затем списываем новый
-                    using SqlCommand restore = new SqlCommand(@"
-                        UPDATE p SET p.QuantityInStock = p.QuantityInStock + op.ProductCount
-                        FROM Product p
-                        INNER JOIN OrderProduct op ON op.IDProduct = p.ProductID
-                        WHERE op.IDOrder = @Id;", connection, transaction);
-                    restore.Parameters.AddWithValue("@Id", _orderId);
-                    restore.ExecuteNonQuery();
-                    using SqlCommand clear = new SqlCommand(
-                        "DELETE FROM OrderProduct WHERE IDOrder = @Id;", connection, transaction);
-                    clear.Parameters.AddWithValue("@Id", _orderId);
-                    clear.ExecuteNonQuery();
-                    SaveItems(connection, transaction, _orderId, pairs);
-                    ApplyStockDelta(connection, transaction, pairs, -1);
+                    order = db.Orders
+                        .Include("OrderProducts")
+                        .First(o => o.IDOrder == _orderId);
+                    // Возвращаем старый состав на склад
+                    foreach (OrderProduct old in order.OrderProducts)
+                    {
+                        Product product = db.Products.Find(old.IDProduct);
+                        product.QuantityInStock += old.ProductCount;
+                    }
+                    db.OrderProducts.RemoveRange(order.OrderProducts);
                 }
+                order.OrderDate = dpOrderDate.SelectedDate.Value;
+                order.OrderDeliveryDate = dpDeliveryDate.SelectedDate.Value;
+                order.IDPickupPoint = (int)cmbPickupPoint.SelectedValue;
+                // Клиент заказа выбран в форме (0 — без привязки, NULL в БД)
+                int userId = cmbUser.SelectedValue == null ? 0 : (int)cmbUser.SelectedValue;
+                order.IDUser = userId == 0 ? (int?)null : userId;
+                order.OrderCode = code;
+                order.IDStatus = (int)cmbStatus.SelectedValue;
+                db.SaveChanges();
+                // Записываем новый состав и списываем товар со склада
+                foreach (OrderProduct line in _items)
+                {
+                    db.OrderProducts.Add(new OrderProduct
+                    {
+                        IDOrder = order.IDOrder,
+                        IDProduct = line.IDProduct,
+                        ProductCount = line.ProductCount
+                    });
+                    Product product = db.Products.Find(line.IDProduct);
+                    product.QuantityInStock -= line.ProductCount;
+                }
+                db.SaveChanges();
                 transaction.Commit();
             }
             catch
@@ -454,43 +370,6 @@ public partial class OrderEditWindow : Window
                 "Подробности: " + ex.Message,
                 "Ошибка сохранения", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    private static void SaveItems(SqlConnection connection, SqlTransaction transaction,
-        int orderId, List<KeyValuePair<int, int>> items)
-    {
-        foreach (KeyValuePair<int, int> item in items)
-        {
-            using SqlCommand command = new SqlCommand(
-                "INSERT INTO OrderProduct (IDOrder, IDProduct, ProductCount) " +
-                "VALUES (@OrderId, @ProductId, @Count);", connection, transaction);
-            command.Parameters.AddWithValue("@OrderId", orderId);
-            command.Parameters.AddWithValue("@ProductId", item.Key);
-            command.Parameters.AddWithValue("@Count", item.Value);
-            command.ExecuteNonQuery();
-        }
-    }
-
-    /// <summary>Изменяет остаток на складе на sign × количество (-1 списать, +1 вернуть).</summary>
-    private static void ApplyStockDelta(SqlConnection connection, SqlTransaction transaction,
-        List<KeyValuePair<int, int>> items, int sign)
-    {
-        foreach (KeyValuePair<int, int> item in items)
-        {
-            using SqlCommand command = new SqlCommand(
-                "UPDATE Product SET QuantityInStock = QuantityInStock + @Delta " +
-                "WHERE ProductID = @Id;", connection, transaction);
-            command.Parameters.AddWithValue("@Delta", sign * item.Value);
-            command.Parameters.AddWithValue("@Id", item.Key);
-            command.ExecuteNonQuery();
-        }
-    }
-
-    private object SelectedUserId()
-    {
-        return cmbUser.SelectedValue == null || (int)cmbUser.SelectedValue == 0
-            ? (object)DBNull.Value
-            : (int)cmbUser.SelectedValue;
     }
 
     private void ShowError(string message, UIElement field)

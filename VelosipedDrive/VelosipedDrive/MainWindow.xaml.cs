@@ -1,4 +1,7 @@
 using VelosipedDrive.Core;
+using DbContext = VelosipedDrive.Core.DbContext;
+using VelosipedDrive.Models;
+using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Windows;
 using System.Windows.Controls;
@@ -50,23 +53,17 @@ public partial class MainWindow : Window
         string role = "";
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            connection.Open();
+            using VelosipedDriveDBEntities db = new VelosipedDriveDBEntities(DbContext.EntityConnectionString);
             // 1. Блокировка проверяется ДО проверки пароля
-            using (SqlCommand findUser = new SqlCommand(
-                "SELECT IDUser, IsBlocked FROM [User] WHERE Login = @Login;", connection))
+            User user = db.Users.Include("Role").FirstOrDefault(u => u.Login == login);
+            if (user != null)
             {
-                findUser.Parameters.AddWithValue("@Login", login);
-                using SqlDataReader reader = findUser.ExecuteReader();
-                if (reader.Read())
+                userId = user.IDUser;
+                if (user.IsBlocked)
                 {
-                    userId = (int)reader["IDUser"];
-                    if (Convert.ToBoolean(reader["IsBlocked"]))
-                    {
-                        MessageBox.Show(MsgBlocked, "Ошибка авторизации",
-                            MessageBoxButton.OK, MessageBoxImage.Error);
-                        return;
-                    }
+                    MessageBox.Show(MsgBlocked, "Ошибка авторизации",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
                 }
             }
             // 2. Капча показана — вход только с верно введённым кодом
@@ -89,26 +86,16 @@ public partial class MainWindow : Window
                 _captchaPassed = true;
             }
             // 3. Проверка логина и пароля
-            using (SqlCommand command = new SqlCommand(
-                "SELECT u.UserSurname + ' ' + u.UserName + " +
-                "ISNULL(' ' + u.UserPatronymic, ''), r.RoleName " +
-                "FROM [User] u INNER JOIN Role r ON r.IDRole = u.IDRole " +
-                "WHERE u.Login = @Login AND u.[Password] = @Password;", connection))
+            if (user == null || user.Password != password)
             {
-                command.Parameters.AddWithValue("@Login", login);
-                command.Parameters.AddWithValue("@Password", password);
-                using SqlDataReader reader = command.ExecuteReader();
-                if (!reader.Read())
-                {
-                    MessageBox.Show(MsgBadLogin, "Ошибка авторизации",
-                        MessageBoxButton.OK, MessageBoxImage.Error);
-                    txtPassword.Clear();
-                    RegisterFailure(login, userId);
-                    return;
-                }
-                fullName = reader.GetString(0);
-                role = reader.GetString(1);
+                MessageBox.Show(MsgBadLogin, "Ошибка авторизации",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                txtPassword.Clear();
+                RegisterFailure(login, userId);
+                return;
             }
+            fullName = user.FullName;
+            role = user.Role.RoleName;
         }
         catch (Exception ex)
         {

@@ -1,6 +1,7 @@
 using MirIgrushek.Core;
-using System.Data;
-using System.Data.SqlClient;
+using DbContext = MirIgrushek.Core.DbContext;
+using MirIgrushek.Models;
+using System.Data.Entity;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
@@ -9,7 +10,7 @@ namespace MirIgrushek;
 
 /// <summary>
 /// Окно добавления нового товара (productId = 0) или редактирования
-/// существующего. Доступно только администратору.
+/// существующего. Доступно только администратору. Данные — сущность Product.
 /// </summary>
 public partial class ProductEditWindow : Window
 {
@@ -49,21 +50,15 @@ public partial class ProductEditWindow : Window
         }
     }
 
-    /// <summary>Заполняет выпадающие списки справочниками из базы данных.</summary>
+    /// <summary>Заполняет выпадающие списки справочниками из базы данных (сущности модели).</summary>
     private void FillLookups()
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlDataAdapter adapter = new SqlDataAdapter(
-                "SELECT IDCategory, CategoryName FROM Category; " +
-                "SELECT IDSupplier, SupplierName FROM Supplier; " +
-                "SELECT IDUnit, UnitName FROM Unit;", connection);
-            DataSet data = new DataSet();
-            adapter.Fill(data);
-            cmbCategory.ItemsSource = data.Tables[0].DefaultView;
-            cmbSupplier.ItemsSource = data.Tables[1].DefaultView;
-            cmbUnit.ItemsSource = data.Tables[2].DefaultView;
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            cmbCategory.ItemsSource = db.Categories.OrderBy(c => c.IDCategory).ToList();
+            cmbSupplier.ItemsSource = db.Suppliers.OrderBy(s => s.IDSupplier).ToList();
+            cmbUnit.ItemsSource = db.Units.OrderBy(u => u.IDUnit).ToList();
         }
         catch (Exception ex)
         {
@@ -72,38 +67,33 @@ public partial class ProductEditWindow : Window
         }
     }
 
-    /// <summary>Подгружает данные выбранного товара в поля формы.</summary>
+    /// <summary>Подгружает данные выбранного товара (сущность Product) в поля формы.</summary>
     private void LoadProduct()
     {
         try
         {
-            using SqlConnection connection = DbContext.CreateConnection();
-            using SqlCommand command = new SqlCommand(@"
-                SELECT p.*, m.ManufacturerName
-                FROM Product p
-                INNER JOIN Manufacturer m ON m.IDManufacturer = p.IDManufacturer
-                WHERE p.ProductID = @Id;", connection);
-            command.Parameters.AddWithValue("@Id", _productId);
-            connection.Open();
-            using SqlDataReader reader = command.ExecuteReader();
-            if (!reader.Read())
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            Product product = db.Products
+                .Include("Manufacturer")
+                .FirstOrDefault(p => p.ProductID == _productId);
+            if (product == null)
             {
                 _loadFailed = true;
                 MessageBox.Show("Товар не найден в базе данных.",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
-            txtId.Text = reader["ProductID"].ToString(); // ID только для чтения
-            txtName.Text = reader["ProductName"].ToString();
-            cmbCategory.SelectedValue = reader["IDCategory"];
-            txtManufacturer.Text = reader["ManufacturerName"].ToString();
-            cmbSupplier.SelectedValue = reader["IDSupplier"];
-            txtPrice.Text = Convert.ToDecimal(reader["ProductPrice"]).ToString("0.00");
-            cmbUnit.SelectedValue = reader["IDUnit"];
-            txtStock.Text = reader["QuantityInStock"].ToString();
-            txtDiscount.Text = reader["CurrentDiscount"].ToString();
-            txtDescription.Text = reader["ProductDescription"].ToString();
-            _oldPhoto = reader["ProductPhoto"] as string ?? "";
+            txtId.Text = product.ProductID.ToString(); // ID только для чтения
+            txtName.Text = product.ProductName;
+            cmbCategory.SelectedValue = product.IDCategory;
+            txtManufacturer.Text = product.Manufacturer?.ManufacturerName ?? "";
+            cmbSupplier.SelectedValue = product.IDSupplier;
+            txtPrice.Text = product.ProductPrice.ToString("0.00");
+            cmbUnit.SelectedValue = product.IDUnit;
+            txtStock.Text = product.QuantityInStock.ToString();
+            txtDiscount.Text = product.CurrentDiscount.ToString();
+            txtDescription.Text = product.ProductDescription;
+            _oldPhoto = product.ProductPhoto ?? "";
             imgPhoto.Source = App.LoadPhoto(_oldPhoto);
         }
         catch (Exception ex)
@@ -209,48 +199,36 @@ public partial class ProductEditWindow : Window
             {
                 newPhoto = _oldPhoto;
             }
-            using SqlConnection connection = DbContext.CreateConnection();
-            connection.Open();
+            using MirIgrushekDBEntities db = new MirIgrushekDBEntities(DbContext.EntityConnectionString);
+            // Производителя при необходимости добавляем в справочник
+            Manufacturer maker = db.Manufacturers
+                .FirstOrDefault(m => m.ManufacturerName == manufacturer);
+            if (maker == null)
+            {
+                maker = db.Manufacturers.Add(new Manufacturer { ManufacturerName = manufacturer });
+                db.SaveChanges();
+            }
+            Product product;
             if (_productId == 0)
             {
-                // Сначала обеспечиваем наличие производителя в справочнике,
-                // затем вставляем товар со ссылкой на него (как при обновлении)
-                using SqlCommand ensureManufacturer = new SqlCommand(
-                    "IF NOT EXISTS (SELECT 1 FROM Manufacturer WHERE ManufacturerName = @Name) " +
-                    "INSERT INTO Manufacturer (ManufacturerName) VALUES (@Name);", connection);
-                ensureManufacturer.Parameters.AddWithValue("@Name", manufacturer);
-                ensureManufacturer.ExecuteNonQuery();
                 // ID товара вычисляется автоматически (+1 к имеющемуся в БД)
-                using SqlCommand command = new SqlCommand(@"
-                    INSERT INTO Product (ProductName, ProductDescription, ProductPhoto,
-                        ProductPrice, CurrentDiscount, QuantityInStock,
-                        IDUnit, IDCategory, IDSupplier, IDManufacturer)
-                    VALUES (@Name, @Description, @Photo, @Price, @Discount, @Stock,
-                        @Unit, @Category, @Supplier,
-                        (SELECT IDManufacturer FROM Manufacturer WHERE ManufacturerName = @Manufacturer));",
-                    connection);
-                FillParameters(command, name, price, discount, stock, newPhoto);
-                command.ExecuteNonQuery();
+                product = db.Products.Add(new Product());
             }
             else
             {
-                // Производителя при необходимости добавляем в справочник
-                using SqlCommand ensureManufacturer = new SqlCommand(
-                    "IF NOT EXISTS (SELECT 1 FROM Manufacturer WHERE ManufacturerName = @Name) " +
-                    "INSERT INTO Manufacturer (ManufacturerName) VALUES (@Name);", connection);
-                ensureManufacturer.Parameters.AddWithValue("@Name", manufacturer);
-                ensureManufacturer.ExecuteNonQuery();
-                using SqlCommand command = new SqlCommand(@"
-                    UPDATE Product
-                    SET ProductName = @Name, ProductDescription = @Description, ProductPhoto = @Photo,
-                        ProductPrice = @Price, CurrentDiscount = @Discount, QuantityInStock = @Stock,
-                        IDUnit = @Unit, IDCategory = @Category, IDSupplier = @Supplier,
-                        IDManufacturer = (SELECT IDManufacturer FROM Manufacturer WHERE ManufacturerName = @Manufacturer)
-                    WHERE ProductID = @Id;", connection);
-                command.Parameters.AddWithValue("@Id", _productId);
-                FillParameters(command, name, price, discount, stock, newPhoto);
-                command.ExecuteNonQuery();
+                product = db.Products.Find(_productId);
             }
+            product.ProductName = name;
+            product.ProductDescription = string.IsNullOrWhiteSpace(txtDescription.Text) ? null : txtDescription.Text.Trim();
+            product.ProductPhoto = string.IsNullOrWhiteSpace(newPhoto) ? null : newPhoto;
+            product.ProductPrice = price;
+            product.CurrentDiscount = (byte)discount;
+            product.QuantityInStock = stock;
+            product.IDUnit = (int)cmbUnit.SelectedValue;
+            product.IDCategory = (int)cmbCategory.SelectedValue;
+            product.IDSupplier = (int)cmbSupplier.SelectedValue;
+            product.IDManufacturer = maker.IDManufacturer;
+            db.SaveChanges();
             // При замене изображения старое фото удаляется из папки приложения
             if (newPhoto != _oldPhoto)
             {
@@ -272,22 +250,6 @@ public partial class ProductEditWindow : Window
                 "Подробности: " + ex.Message,
                 "Ошибка сохранения", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    private void FillParameters(SqlCommand command, string name, decimal price,
-        int discount, int stock, string photo)
-    {
-        command.Parameters.AddWithValue("@Name", name);
-        command.Parameters.AddWithValue("@Description",
-            string.IsNullOrWhiteSpace(txtDescription.Text) ? (object)DBNull.Value : txtDescription.Text.Trim());
-        command.Parameters.AddWithValue("@Photo", string.IsNullOrWhiteSpace(photo) ? (object)DBNull.Value : photo);
-        command.Parameters.AddWithValue("@Price", price);
-        command.Parameters.AddWithValue("@Discount", discount);
-        command.Parameters.AddWithValue("@Stock", stock);
-        command.Parameters.AddWithValue("@Unit", cmbUnit.SelectedValue);
-        command.Parameters.AddWithValue("@Category", cmbCategory.SelectedValue);
-        command.Parameters.AddWithValue("@Supplier", cmbSupplier.SelectedValue);
-        command.Parameters.AddWithValue("@Manufacturer", txtManufacturer.Text.Trim());
     }
 
     private void ShowError(string message, System.Windows.UIElement field)

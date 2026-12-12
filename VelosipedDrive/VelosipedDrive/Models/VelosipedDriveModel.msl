@@ -1,0 +1,153 @@
+<Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+  <EntityContainerMapping StorageEntityContainer="VelosipedDriveDBModelStoreContainer" CdmEntityContainer="VelosipedDriveDBEntities">
+    <EntitySetMapping Name="Roles">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Role">
+        <MappingFragment StoreEntitySet="Role">
+          <ScalarProperty Name="IDRole" ColumnName="IDRole"/>
+          <ScalarProperty Name="RoleName" ColumnName="RoleName"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="OrderStatuses">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.OrderStatus">
+        <MappingFragment StoreEntitySet="OrderStatus">
+          <ScalarProperty Name="IDStatus" ColumnName="IDStatus"/>
+          <ScalarProperty Name="StatusName" ColumnName="StatusName"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Units">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Unit">
+        <MappingFragment StoreEntitySet="Unit">
+          <ScalarProperty Name="IDUnit" ColumnName="IDUnit"/>
+          <ScalarProperty Name="UnitName" ColumnName="UnitName"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Categories">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Category">
+        <MappingFragment StoreEntitySet="Category">
+          <ScalarProperty Name="IDCategory" ColumnName="IDCategory"/>
+          <ScalarProperty Name="CategoryName" ColumnName="CategoryName"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Manufacturers">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Manufacturer">
+        <MappingFragment StoreEntitySet="Manufacturer">
+          <ScalarProperty Name="IDManufacturer" ColumnName="IDManufacturer"/>
+          <ScalarProperty Name="ManufacturerName" ColumnName="ManufacturerName"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Suppliers">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Supplier">
+        <MappingFragment StoreEntitySet="Supplier">
+          <ScalarProperty Name="IDSupplier" ColumnName="IDSupplier"/>
+          <ScalarProperty Name="SupplierName" ColumnName="SupplierName"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="PickupPoints">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.PickupPoint">
+        <MappingFragment StoreEntitySet="PickupPoint">
+          <ScalarProperty Name="IDPickupPoint" ColumnName="IDPickupPoint"/>
+          <ScalarProperty Name="Address" ColumnName="Address"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Users">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.User">
+        <MappingFragment StoreEntitySet="User">
+          <ScalarProperty Name="IDUser" ColumnName="IDUser"/>
+          <ScalarProperty Name="IDRole" ColumnName="IDRole"/>
+          <ScalarProperty Name="UserSurname" ColumnName="UserSurname"/>
+          <ScalarProperty Name="UserName" ColumnName="UserName"/>
+          <ScalarProperty Name="UserPatronymic" ColumnName="UserPatronymic"/>
+          <ScalarProperty Name="Login" ColumnName="Login"/>
+          <ScalarProperty Name="Password" ColumnName="Password"/>
+          <ScalarProperty Name="IsBlocked" ColumnName="IsBlocked"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Products">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Product">
+        <MappingFragment StoreEntitySet="Product">
+          <ScalarProperty Name="ProductID" ColumnName="ProductID"/>
+          <ScalarProperty Name="ProductName" ColumnName="ProductName"/>
+          <ScalarProperty Name="ProductDescription" ColumnName="ProductDescription"/>
+          <ScalarProperty Name="ProductPhoto" ColumnName="ProductPhoto"/>
+          <ScalarProperty Name="ProductPrice" ColumnName="ProductPrice"/>
+          <ScalarProperty Name="CurrentDiscount" ColumnName="CurrentDiscount"/>
+          <ScalarProperty Name="QuantityInStock" ColumnName="QuantityInStock"/>
+          <ScalarProperty Name="IDUnit" ColumnName="IDUnit"/>
+          <ScalarProperty Name="IDCategory" ColumnName="IDCategory"/>
+          <ScalarProperty Name="IDSupplier" ColumnName="IDSupplier"/>
+          <ScalarProperty Name="IDManufacturer" ColumnName="IDManufacturer"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="Orders">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.Order">
+        <MappingFragment StoreEntitySet="Order">
+          <ScalarProperty Name="IDOrder" ColumnName="IDOrder"/>
+          <ScalarProperty Name="OrderDate" ColumnName="OrderDate"/>
+          <ScalarProperty Name="OrderDeliveryDate" ColumnName="OrderDeliveryDate"/>
+          <ScalarProperty Name="IDPickupPoint" ColumnName="IDPickupPoint"/>
+          <ScalarProperty Name="IDUser" ColumnName="IDUser"/>
+          <ScalarProperty Name="OrderCode" ColumnName="OrderCode"/>
+          <ScalarProperty Name="IDStatus" ColumnName="IDStatus"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <EntitySetMapping Name="OrderProducts">
+      <EntityTypeMapping TypeName="VelosipedDriveDBModel.OrderProduct">
+        <MappingFragment StoreEntitySet="OrderProduct">
+          <ScalarProperty Name="IDOrder" ColumnName="IDOrder"/>
+          <ScalarProperty Name="IDProduct" ColumnName="IDProduct"/>
+          <ScalarProperty Name="ProductCount" ColumnName="ProductCount"/>
+        </MappingFragment>
+      </EntityTypeMapping>
+    </EntitySetMapping>
+    <AssociationSetMapping Name="FK_User_Role" TypeName="VelosipedDriveDBModel.FK_User_Role" StoreEntitySet="User">
+      <EndProperty Name="Role"><ScalarProperty Name="IDRole" ColumnName="IDRole"/></EndProperty>
+      <EndProperty Name="User"><ScalarProperty Name="IDRole" ColumnName="IDRole"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Product_Unit" TypeName="VelosipedDriveDBModel.FK_Product_Unit" StoreEntitySet="Product">
+      <EndProperty Name="Unit"><ScalarProperty Name="IDUnit" ColumnName="IDUnit"/></EndProperty>
+      <EndProperty Name="Product"><ScalarProperty Name="IDUnit" ColumnName="IDUnit"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Product_Category" TypeName="VelosipedDriveDBModel.FK_Product_Category" StoreEntitySet="Product">
+      <EndProperty Name="Category"><ScalarProperty Name="IDCategory" ColumnName="IDCategory"/></EndProperty>
+      <EndProperty Name="Product"><ScalarProperty Name="IDCategory" ColumnName="IDCategory"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Product_Supplier" TypeName="VelosipedDriveDBModel.FK_Product_Supplier" StoreEntitySet="Product">
+      <EndProperty Name="Supplier"><ScalarProperty Name="IDSupplier" ColumnName="IDSupplier"/></EndProperty>
+      <EndProperty Name="Product"><ScalarProperty Name="IDSupplier" ColumnName="IDSupplier"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Product_Manufacturer" TypeName="VelosipedDriveDBModel.FK_Product_Manufacturer" StoreEntitySet="Product">
+      <EndProperty Name="Manufacturer"><ScalarProperty Name="IDManufacturer" ColumnName="IDManufacturer"/></EndProperty>
+      <EndProperty Name="Product"><ScalarProperty Name="IDManufacturer" ColumnName="IDManufacturer"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Order_PickupPoint" TypeName="VelosipedDriveDBModel.FK_Order_PickupPoint" StoreEntitySet="Order">
+      <EndProperty Name="PickupPoint"><ScalarProperty Name="IDPickupPoint" ColumnName="IDPickupPoint"/></EndProperty>
+      <EndProperty Name="Order"><ScalarProperty Name="IDPickupPoint" ColumnName="IDPickupPoint"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Order_User" TypeName="VelosipedDriveDBModel.FK_Order_User" StoreEntitySet="Order">
+      <EndProperty Name="User"><ScalarProperty Name="IDUser" ColumnName="IDUser"/></EndProperty>
+      <EndProperty Name="Order"><ScalarProperty Name="IDUser" ColumnName="IDUser"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_Order_OrderStatus" TypeName="VelosipedDriveDBModel.FK_Order_OrderStatus" StoreEntitySet="Order">
+      <EndProperty Name="OrderStatus"><ScalarProperty Name="IDStatus" ColumnName="IDStatus"/></EndProperty>
+      <EndProperty Name="Order"><ScalarProperty Name="IDStatus" ColumnName="IDStatus"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_OrderProduct_Order" TypeName="VelosipedDriveDBModel.FK_OrderProduct_Order" StoreEntitySet="OrderProduct">
+      <EndProperty Name="Order"><ScalarProperty Name="IDOrder" ColumnName="IDOrder"/></EndProperty>
+      <EndProperty Name="OrderProduct"><ScalarProperty Name="IDOrder" ColumnName="IDOrder"/></EndProperty>
+    </AssociationSetMapping>
+    <AssociationSetMapping Name="FK_OrderProduct_Product" TypeName="VelosipedDriveDBModel.FK_OrderProduct_Product" StoreEntitySet="OrderProduct">
+      <EndProperty Name="Product"><ScalarProperty Name="ProductID" ColumnName="IDProduct"/></EndProperty>
+      <EndProperty Name="OrderProduct"><ScalarProperty Name="IDProduct" ColumnName="IDProduct"/></EndProperty>
+    </AssociationSetMapping>
+  </EntityContainerMapping>
+</Mapping>

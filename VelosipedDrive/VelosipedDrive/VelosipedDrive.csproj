@@ -12,6 +12,8 @@
     <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
     <!-- Генерация XML-файла документации (чек-лист 2.1) -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: документирующие комментарии у сгенерированного EDM-кода не требуются -->
+    <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
   <!-- Иконка и логотип вшиты в сборку: окна не зависят от файлов на диске -->
@@ -36,6 +38,24 @@
       <Link>images\Products\%(RecursiveDir)%(FileName)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+
+
+  <!-- Entity Framework 6.4.4 (сборки лежат в lib/, офлайн-сборка без NuGet) -->
+  <ItemGroup>
+    <Reference Include="EntityFramework">
+      <HintPath>lib\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer">
+      <HintPath>lib\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Метаданные EDM (генератор ADO.NET Entity Data Model) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Models\VelosipedDriveModel.csdl" />
+    <EmbeddedResource Include="Models\VelosipedDriveModel.ssdl" />
+    <EmbeddedResource Include="Models\VelosipedDriveModel.msl" />
   </ItemGroup>
 
 </Project>
