@@ -109,45 +109,5 @@
         </MappingFragment>
       </EntityTypeMapping>
     </EntitySetMapping>
-    <AssociationSetMapping Name="FK_User_Role" TypeName="MirIgrushekDBModel.FK_User_Role" StoreEntitySet="User">
-      <EndProperty Name="Role"><ScalarProperty Name="IDRole" ColumnName="IDRole"/></EndProperty>
-      <EndProperty Name="User"><ScalarProperty Name="IDRole" ColumnName="IDRole"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Product_Unit" TypeName="MirIgrushekDBModel.FK_Product_Unit" StoreEntitySet="Product">
-      <EndProperty Name="Unit"><ScalarProperty Name="IDUnit" ColumnName="IDUnit"/></EndProperty>
-      <EndProperty Name="Product"><ScalarProperty Name="IDUnit" ColumnName="IDUnit"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Product_Category" TypeName="MirIgrushekDBModel.FK_Product_Category" StoreEntitySet="Product">
-      <EndProperty Name="Category"><ScalarProperty Name="IDCategory" ColumnName="IDCategory"/></EndProperty>
-      <EndProperty Name="Product"><ScalarProperty Name="IDCategory" ColumnName="IDCategory"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Product_Supplier" TypeName="MirIgrushekDBModel.FK_Product_Supplier" StoreEntitySet="Product">
-      <EndProperty Name="Supplier"><ScalarProperty Name="IDSupplier" ColumnName="IDSupplier"/></EndProperty>
-      <EndProperty Name="Product"><ScalarProperty Name="IDSupplier" ColumnName="IDSupplier"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Product_Manufacturer" TypeName="MirIgrushekDBModel.FK_Product_Manufacturer" StoreEntitySet="Product">
-      <EndProperty Name="Manufacturer"><ScalarProperty Name="IDManufacturer" ColumnName="IDManufacturer"/></EndProperty>
-      <EndProperty Name="Product"><ScalarProperty Name="IDManufacturer" ColumnName="IDManufacturer"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Order_PickupPoint" TypeName="MirIgrushekDBModel.FK_Order_PickupPoint" StoreEntitySet="Order">
-      <EndProperty Name="PickupPoint"><ScalarProperty Name="IDPickupPoint" ColumnName="IDPickupPoint"/></EndProperty>
-      <EndProperty Name="Order"><ScalarProperty Name="IDPickupPoint" ColumnName="IDPickupPoint"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Order_User" TypeName="MirIgrushekDBModel.FK_Order_User" StoreEntitySet="Order">
-      <EndProperty Name="User"><ScalarProperty Name="IDUser" ColumnName="IDUser"/></EndProperty>
-      <EndProperty Name="Order"><ScalarProperty Name="IDUser" ColumnName="IDUser"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_Order_OrderStatus" TypeName="MirIgrushekDBModel.FK_Order_OrderStatus" StoreEntitySet="Order">
-      <EndProperty Name="OrderStatus"><ScalarProperty Name="IDStatus" ColumnName="IDStatus"/></EndProperty>
-      <EndProperty Name="Order"><ScalarProperty Name="IDStatus" ColumnName="IDStatus"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_OrderProduct_Order" TypeName="MirIgrushekDBModel.FK_OrderProduct_Order" StoreEntitySet="OrderProduct">
-      <EndProperty Name="Order"><ScalarProperty Name="IDOrder" ColumnName="IDOrder"/></EndProperty>
-      <EndProperty Name="OrderProduct"><ScalarProperty Name="IDOrder" ColumnName="IDOrder"/></EndProperty>
-    </AssociationSetMapping>
-    <AssociationSetMapping Name="FK_OrderProduct_Product" TypeName="MirIgrushekDBModel.FK_OrderProduct_Product" StoreEntitySet="OrderProduct">
-      <EndProperty Name="Product"><ScalarProperty Name="ProductID" ColumnName="IDProduct"/></EndProperty>
-      <EndProperty Name="OrderProduct"><ScalarProperty Name="IDProduct" ColumnName="IDProduct"/></EndProperty>
-    </AssociationSetMapping>
   </EntityContainerMapping>
 </Mapping>
