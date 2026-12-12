@@ -53,9 +53,15 @@
 
   <!-- Метаданные EDM (генератор ADO.NET Entity Data Model) -->
   <ItemGroup>
-    <EmbeddedResource Include="Models\VelosipedDriveModel.csdl" />
-    <EmbeddedResource Include="Models\VelosipedDriveModel.ssdl" />
-    <EmbeddedResource Include="Models\VelosipedDriveModel.msl" />
+    <EmbeddedResource Include="Models\VelosipedDriveModel.csdl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Models\VelosipedDriveModel.ssdl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Models\VelosipedDriveModel.msl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

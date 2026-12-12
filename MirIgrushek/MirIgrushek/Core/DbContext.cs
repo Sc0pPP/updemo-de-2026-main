@@ -16,7 +16,7 @@ public static class DbContext
         @"Data Source=(local);Initial Catalog=MirIgrushekDB;Integrated Security=True";
 
     /// <summary>
-    /// Строка подключения EntityClient: метаданные EDM (res://*) + провайдер SQL Server
+    /// Строка подключения EntityClient: метаданные EDM (файлы .csdl/.ssdl/.msl рядом с .exe) + провайдер SQL Server
     /// + строка подключения из <see cref="ConnectionString"/>.
     /// </summary>
     public static string EntityConnectionString
@@ -25,7 +25,7 @@ public static class DbContext
         {
             var builder = new EntityConnectionStringBuilder
             {
-                Metadata = "res://*/Models.MirIgrushekModel.csdl|res://*/Models.MirIgrushekModel.ssdl|res://*/Models.MirIgrushekModel.msl",
+                Metadata = "Models/MirIgrushekModel.csdl|Models/MirIgrushekModel.ssdl|Models/MirIgrushekModel.msl",
                 Provider = "System.Data.SqlClient",
                 ProviderConnectionString = ConnectionString
             };

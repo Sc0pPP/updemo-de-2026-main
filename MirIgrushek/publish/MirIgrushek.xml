@@ -133,7 +133,7 @@
         </member>
         <member name="P:MirIgrushek.Core.DbContext.EntityConnectionString">
             <summary>
-            Строка подключения EntityClient: метаданные EDM (res://*) + провайдер SQL Server
+            Строка подключения EntityClient: метаданные EDM (файлы .csdl/.ssdl/.msl рядом с .exe) + провайдер SQL Server
             + строка подключения из <see cref="F:MirIgrushek.Core.DbContext.ConnectionString"/>.
             </summary>
         </member>

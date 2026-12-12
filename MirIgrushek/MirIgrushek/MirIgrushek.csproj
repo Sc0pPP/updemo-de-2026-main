@@ -53,9 +53,15 @@
 
   <!-- Метаданные EDM (генератор ADO.NET Entity Data Model) -->
   <ItemGroup>
-    <EmbeddedResource Include="Models\MirIgrushekModel.csdl" />
-    <EmbeddedResource Include="Models\MirIgrushekModel.ssdl" />
-    <EmbeddedResource Include="Models\MirIgrushekModel.msl" />
+    <EmbeddedResource Include="Models\MirIgrushekModel.csdl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Models\MirIgrushekModel.ssdl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Models\MirIgrushekModel.msl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>
